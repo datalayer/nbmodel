@@ -2,7 +2,7 @@ import { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application'
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import { MainAreaWidget, ICommandPalette } from '@jupyterlab/apputils';
 import { ILauncher } from '@jupyterlab/launcher';
-import icon from '@datalayer/icons-react/data1/DatalayerGreenIconLabIcon';
+import icon from '@datalayer/icons-react/data2/SunIconLabIcon';
 import { requestAPI } from './handler';
 import { CounterWidget } from './widget';
 import { connect } from './ws';
