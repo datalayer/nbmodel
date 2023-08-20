@@ -2,25 +2,24 @@ import { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application'
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import { MainAreaWidget, ICommandPalette } from '@jupyterlab/apputils';
 import { ILauncher } from '@jupyterlab/launcher';
-import icon from '@datalayer/icons-react/data2/SunIconLabIcon';
+import icon from '@datalayer/icons-react/data1/DatalayerGreenIconLabIcon';
 import { requestAPI } from './handler';
-import { CounterWidget } from './widget';
-import { connect } from './ws';
+import { DatalayerWidget } from './widget';
 
 import '../style/index.css';
 
 /**
- * The command IDs used by the nbmodel plugin.
+ * The command IDs used by the plugin.
  */
 namespace CommandIDs {
-  export const create = 'create-nbmodel-widget';
+  export const create = 'create-datalayer-widget';
 }
 
 /**
- * Initialization data for the @datalayer/nbmodel extension.
+ * Initialization data for the @datalayer/core extension.
  */
 const plugin: JupyterFrontEndPlugin<void> = {
-  id: '@datalayer/nbmodel:plugin',
+  id: '@datalayer/core:plugin',
   autoStart: true,
   requires: [ICommandPalette],
   optional: [ISettingRegistry, ILauncher],
@@ -28,18 +27,18 @@ const plugin: JupyterFrontEndPlugin<void> = {
     app: JupyterFrontEnd,
     palette: ICommandPalette,
     settingRegistry: ISettingRegistry | null,
-    launcher: ILauncher | null
+    launcher: ILauncher
   ) => {
     const { commands } = app;
     const command = CommandIDs.create;
     commands.addCommand(command, {
-      caption: 'Show NbModel',
-      label: 'NbModel',
+      caption: 'Show Datalayer',
+      label: 'Datalayer',
       icon,
       execute: () => {
-        const content = new CounterWidget();
-        const widget = new MainAreaWidget<CounterWidget>({ content });
-        widget.title.label = 'NbModel';
+        const content = new DatalayerWidget(app);
+        const widget = new MainAreaWidget<DatalayerWidget>({ content });
+        widget.title.label = 'Datalayer';
         widget.title.icon = icon;
         app.shell.add(widget, 'main');
       }
@@ -50,28 +49,27 @@ const plugin: JupyterFrontEndPlugin<void> = {
       launcher.add({
         command,
         category,
-        rank: 2
+        rank: 1
       });
     }
-    console.log('JupyterLab extension @datalayer/nbmodel is activated!');
+    console.log('JupyterLab extension @datalayer/core is activated!');
     if (settingRegistry) {
       settingRegistry
         .load(plugin.id)
         .then(settings => {
-          console.log('@datalayer/nbmodel settings loaded:', settings.composite);
+          console.log('@datalayer/core settings loaded:', settings.composite);
         })
         .catch(reason => {
-          console.error('Failed to load settings for @datalayer/nbmodel.', reason);
+          console.error('Failed to load settings for @datalayer/core.', reason);
         });
     }
-    connect('ws://localhost:8888/api/jupyter/nbmodel/echo', true);
     requestAPI<any>('get_config')
       .then(data => {
         console.log(data);
       })
       .catch(reason => {
         console.error(
-          `The Jupyter Server extension nbmodel appears to be missing.\n${reason}`
+          `The Jupyter Server extension appears to be missing.\n${reason}`
         );
       });
   }
