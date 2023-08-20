@@ -11,9 +11,9 @@ const AboutTab = (props: Props): JSX.Element => {
   const [pirate, setPirate] = useState(false);
   return (
     <>
-      <Pagehead as="h3">Datalayer <Label>{version}</Label></Pagehead>
+      <Pagehead as="h3">NbModel <Label>{version}</Label></Pagehead>
       <Box>
-        <Text>Ξ Datalayer core: The Datalayer package provides core features to other Datalayer packages. It contains base application classes and configuration inherited by other projects.</Text>
+        <Text>🪐 ☀️ NbModel: A collaborative and extensible data model on top of Jupyter NbFormat.</Text>
       </Box>
       <Box mt={3}>
         {!pirate ?

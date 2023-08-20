@@ -1,8 +1,8 @@
 import { createRoot } from 'react-dom/client';
-import Datalayer from './components/Datalayer';
+import Main from './components/Main';
 
 const div = document.createElement('div');
 document.body.appendChild(div);
 const root = createRoot(div)
 
-root.render(<Datalayer />);
+root.render(<Main />);

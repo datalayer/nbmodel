@@ -1,8 +1,8 @@
 import { JupyterFrontEnd } from '@jupyterlab/application';
 import { ReactWidget } from '@jupyterlab/apputils';
-import Datalayer from './components/Datalayer';
+import NbModel from './components/Main';
 
-export class DatalayerWidget extends ReactWidget {
+export class NbModelWidget extends ReactWidget {
   private _app: JupyterFrontEnd;
   constructor(app: JupyterFrontEnd) {
     super();
@@ -11,6 +11,6 @@ export class DatalayerWidget extends ReactWidget {
   }
 
   render(): JSX.Element {
-    return <Datalayer app={this._app} />;
+    return <NbModel app={this._app} />;
   }
 }

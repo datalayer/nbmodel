@@ -2,9 +2,9 @@ import { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application'
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import { MainAreaWidget, ICommandPalette } from '@jupyterlab/apputils';
 import { ILauncher } from '@jupyterlab/launcher';
-import icon from '@datalayer/icons-react/data1/DatalayerGreenIconLabIcon';
+import icon from '@datalayer/icons-react/data2/SunIconLabIcon';
 import { requestAPI } from './handler';
-import { DatalayerWidget } from './widget';
+import { NbModelWidget } from './widget';
 
 import '../style/index.css';
 
@@ -12,14 +12,14 @@ import '../style/index.css';
  * The command IDs used by the plugin.
  */
 namespace CommandIDs {
-  export const create = 'create-datalayer-widget';
+  export const create = 'create-nbmodel-widget';
 }
 
 /**
- * Initialization data for the @datalayer/core extension.
+ * Initialization data for the @datalayer/nbmodel extension.
  */
 const plugin: JupyterFrontEndPlugin<void> = {
-  id: '@datalayer/core:plugin',
+  id: '@datalayer/nbmodel:plugin',
   autoStart: true,
   requires: [ICommandPalette],
   optional: [ISettingRegistry, ILauncher],
@@ -32,13 +32,13 @@ const plugin: JupyterFrontEndPlugin<void> = {
     const { commands } = app;
     const command = CommandIDs.create;
     commands.addCommand(command, {
-      caption: 'Show Datalayer',
-      label: 'Datalayer',
+      caption: 'Show NbModel',
+      label: 'NbModel',
       icon,
       execute: () => {
-        const content = new DatalayerWidget(app);
-        const widget = new MainAreaWidget<DatalayerWidget>({ content });
-        widget.title.label = 'Datalayer';
+        const content = new NbModelWidget(app);
+        const widget = new MainAreaWidget<NbModelWidget>({ content });
+        widget.title.label = 'NbModel';
         widget.title.icon = icon;
         app.shell.add(widget, 'main');
       }
@@ -52,15 +52,15 @@ const plugin: JupyterFrontEndPlugin<void> = {
         rank: 1
       });
     }
-    console.log('JupyterLab extension @datalayer/core is activated!');
+    console.log('JupyterLab extension @datalayer/nbmodel is activated!');
     if (settingRegistry) {
       settingRegistry
         .load(plugin.id)
         .then(settings => {
-          console.log('@datalayer/core settings loaded:', settings.composite);
+          console.log('@datalayer/nbmodel settings loaded:', settings.composite);
         })
         .catch(reason => {
-          console.error('Failed to load settings for @datalayer/core.', reason);
+          console.error('Failed to load settings for @datalayer/nbmodel.', reason);
         });
     }
     requestAPI<any>('get_config')
