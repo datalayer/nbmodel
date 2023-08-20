@@ -11,7 +11,11 @@ const MainTab = (props: JupyterFrontEndProps) => {
     <>
       <Box sx={{display: 'flex'}}>
         <Box>
-          <NavList>
+          <NavList sx={{
+              '> *': {
+                paddingTop: '0px'
+              }
+            }}>
             <NavList.Item aria-current={nav === 1 ? 'page' : undefined} onClick={e => setNav(1)}>
               <NavList.LeadingVisual>
                 <SunIcon />
