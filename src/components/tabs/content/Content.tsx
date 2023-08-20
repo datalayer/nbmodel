@@ -1,7 +1,7 @@
 import { Text } from '@primer/react';
 import { JupyterFrontEndProps } from '../../Main';
 
-const Server = (props: JupyterFrontEndProps) => {
+const Content = (props: JupyterFrontEndProps) => {
   return (
     <>
       <Text>NbModel</Text>
@@ -9,4 +9,4 @@ const Server = (props: JupyterFrontEndProps) => {
   )
 }
 
-export default Server;
+export default Content;
