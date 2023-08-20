@@ -16,7 +16,7 @@ export async function requestAPI<T>(
   const settings = ServerConnection.makeSettings();
   const requestUrl = URLExt.join(
     settings.baseUrl,
-    'datalayer', // API Namespace
+    'nbmodel', // API Namespace
     endPoint
   );
 
