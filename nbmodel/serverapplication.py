@@ -42,29 +42,10 @@ class NbModelExtensionApp(ExtensionAppJinjaMixin, ExtensionApp):
         self.log.info("NbModel Config {}".format(self.config))
 
     def initialize_templates(self):
-        """
-        from jinja2 import Environment, PackageLoader, FileSystemLoader, meta
-        env = Environment(loader = FileSystemLoader(self.template_paths))
-        template_settings = {f'{self.name}_jinja2_env': env}
-        self.settings.update(**template_settings)
-        env = Environment(loader=PackageLoader('nbmodel', 'templates'))
-        template_source = env.loader.get_source(env, 'index.html')
-        parsed_content = env.parse(template_source)
-        variables = meta.find_undeclared_variables(parsed_content)
-        ref_templates = meta.find_referenced_templates(parsed_content)
-        """
         self.serverapp.jinja_template_vars.update({"nbmodel_version" : __version__})
 
     def initialize_handlers(self):
         self.log.info("NbModel Config {}".format(self.settings['nbmodel_jinja2_env']))
-#        host_pattern = ".*$"
-#        base_url = web_app.settings["base_url"]
-#        route_pattern = url_path_join(base_url, "nbmodel", "get_example")
-#        echo_pattern = url_path_join(base_url, "nbmodel", "echo")
-#        handlers = [
-#            (route_pattern, JupyterExecHandler),
-#            (echo_pattern, WsEchoHandler),
-#        ]
         handlers = [
             ("nbmodel", IndexHandler),
             (url_path_join("nbmodel", "get_config"), ConfigHandler),
