@@ -48,7 +48,7 @@ class NbModelExtensionApp(ExtensionAppJinjaMixin, ExtensionApp):
         self.log.info("NbModel Config {}".format(self.settings['nbmodel_jinja2_env']))
         handlers = [
             ("nbmodel", IndexHandler),
-            (url_path_join("nbmodel", "get_config"), ConfigHandler),
+            (url_path_join("nbmodel", "config"), ConfigHandler),
             (url_path_join("nbmodel", "echo"), WsEchoHandler),
             (url_path_join("nbmodel", "relay"), WsRelayHandler),
             (url_path_join("nbmodel", "proxy"), WsProxyHandler),
