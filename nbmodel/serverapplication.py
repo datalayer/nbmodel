@@ -39,7 +39,7 @@ class NbModelExtensionApp(ExtensionAppJinjaMixin, ExtensionApp):
     config_c = Unicode("", config=True, help="Config C example.")
 
     def initialize_settings(self):
-        self.log.info("NbModel Config {}".format(self.config))
+        self.log.debug("NbModel Config {}".format(self.config))
 
     def initialize_templates(self):
         self.serverapp.jinja_template_vars.update({"nbmodel_version" : __version__})
