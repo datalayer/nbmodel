@@ -52,7 +52,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         rank: 2,
       });
     }
-    console.log('JupyterLab extension @datalayer/nbmodel is activated!');
+    console.log('JupyterLab plugin @datalayer/nbmodel is activated!');
     if (settingRegistry) {
       settingRegistry
         .load(plugin.id)
