@@ -49,7 +49,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       launcher.add({
         command,
         category,
-        rank: 2,
+        rank: 1,
       });
     }
     console.log('JupyterLab plugin @datalayer/nbmodel is activated!');
