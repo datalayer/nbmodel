@@ -1,5 +1,5 @@
 import { Text } from '@primer/react';
-import { JupyterFrontEndProps } from '../../Main';
+import { JupyterFrontEndProps } from '../../../NbModel';
 
 const Content = (props: JupyterFrontEndProps) => {
   return (

@@ -1,6 +1,6 @@
 import { JupyterFrontEnd } from '@jupyterlab/application';
 import { ReactWidget } from '@jupyterlab/apputils';
-import NbModel from './components/Main';
+import NbModel from './NbModel';
 
 export class NbModelWidget extends ReactWidget {
   private _app: JupyterFrontEnd;

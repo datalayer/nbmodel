@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { SunIcon } from '@datalayer/icons-react';
 import { Box, NavList } from '@primer/react';
-import { JupyterFrontEndProps } from '../Main';
+import { JupyterFrontEndProps } from '../../NbModel';
 import Content from './content/Content';
 
 const MainTab = (props: JupyterFrontEndProps) => {
