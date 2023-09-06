@@ -11,9 +11,9 @@ const AboutTab = (props: Props): JSX.Element => {
   const [pirate, setPirate] = useState(false);
   return (
     <>
-      <Pagehead as="h3">NbModel<Label sx={{marginLeft: 1}}>{version}</Label></Pagehead>
+      <Pagehead>🪐 ☀️ NbModel<Label sx={{marginLeft: 1}}>{version}</Label></Pagehead>
       <Box>
-        <Text>🪐 ☀️ NbModel: A collaborative and extensible data model on top of Jupyter NbFormat.</Text>
+        <Text>NbModel: A collaborative and extensible data model on top of Jupyter NbFormat.</Text>
       </Box>
       <Box mt={3}>
         {!pirate ?
