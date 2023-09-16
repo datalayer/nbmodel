@@ -4,7 +4,7 @@ import { ThemeProvider, BaseStyles, Box } from '@primer/react';
 import { UnderlineNav } from '@primer/react/drafts';
 import { SunIcon } from '@datalayer/icons-react';
 import AboutTab from './components/AboutTab';
-import MainTab from './components/tabs/MainTab';
+import MainTab from './components/MainTab';
 import { requestAPI } from './handler';
 
 export type JupyterFrontEndProps = {
