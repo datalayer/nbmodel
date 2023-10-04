@@ -1,3 +1,4 @@
+import glob
 import os
 
 from subprocess import check_call
@@ -19,10 +20,11 @@ def build_javascript():
         ['yarn', 'build:webpack', '--mode=production'],
         cwd=here,
     )
-    shutil.copyfile(
-        './dist/main.nbmodel.js',
-        './nbmodel/static/main.nbmodel.js'
-    )
+    for file in glob.glob(r'./dist/*.js'):
+        shutil.copy(
+            file,
+            './nbmodel/static/'
+        )
 
 
 class JupyterBuildHook(BuildHookInterface):

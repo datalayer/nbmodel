@@ -23,7 +23,11 @@ classifiers = [
 ]
 
 dependencies = [
-    "jupyter_server>=2,<3"
+    "jupyter_server>=2,<3",
+    "jupyter_ydoc==1.1.1",
+    "y_py==0.6.0",
+    "ypy_websocket==0.12.3",
+    "jupyter_collaboration==1.2.0",
 ]
 dynamic = ["version", "description", "authors", "urls", "keywords"]
 
@@ -39,6 +43,10 @@ test = [
 
 [project.scripts]
 nbmodel = "nbmodel.application:main"
+nbmodel-server = "nbmodel.serverapplication:main"
+
+[project.entry-points.jupyter_ydoc]
+exampledoc = "nbmodel.document:YExampleDoc"
 
 [tool.hatch.version]
 source = "nodejs"

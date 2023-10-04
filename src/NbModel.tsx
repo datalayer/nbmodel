@@ -5,14 +5,14 @@ import { UnderlineNav } from '@primer/react/drafts';
 import { SunIcon } from '@datalayer/icons-react';
 import AboutTab from './components/AboutTab';
 import MainTab from './components/MainTab';
-import { requestAPI } from './handler';
+import { requestAPI } from './jupyterlab/handler';
 
 export type JupyterFrontEndProps = {
-  app?: JupyterFrontEnd;
+  jupyterFrontEnd?: JupyterFrontEnd;
 }
 
 const NbModel = (props: JupyterFrontEndProps) => {
-  const { app } = props;
+  const { jupyterFrontEnd: app } = props;
   const [tab, setTab] = useState(1);
   const [version, setVersion] = useState('');
   useEffect(() => {
@@ -42,7 +42,7 @@ const NbModel = (props: JupyterFrontEndProps) => {
               </UnderlineNav>
             </Box>
             <Box m={3}>
-              {tab === 1 && app && <MainTab app={app} />}
+              {tab === 1 && app && <MainTab jupyterFrontEnd={app} />}
               {tab === 2 && <AboutTab version={version} />}
             </Box>
           </Box>

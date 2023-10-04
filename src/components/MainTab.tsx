@@ -5,7 +5,7 @@ import { JupyterFrontEndProps } from '../NbModel';
 import Content from './content/Content';
 
 const MainTab = (props: JupyterFrontEndProps) => {
-  const { app } = props;
+  const { jupyterFrontEnd: app } = props;
   const [nav, setNav] = useState(1);
   return (
     <>
@@ -25,7 +25,7 @@ const MainTab = (props: JupyterFrontEndProps) => {
           </NavList>
         </Box>
         <Box ml={3} sx={{ width: '100%'}}>
-          {(nav === 1) && <Content app={app} />}
+          {(nav === 1) && <Content jupyterFrontEnd={app} />}
         </Box>
       </Box>
     </>
