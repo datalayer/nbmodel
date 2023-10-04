@@ -3,10 +3,10 @@ import { ThemeProvider, BaseStyles, Box } from '@primer/react';
 import { UnderlineNav } from '@primer/react/drafts';
 import { JupyterLabAppAdapter } from '@datalayer/jupyter-react';
 import { SunIcon } from '@datalayer/icons-react';
-import NbModelTab from './tabs/NbModelTab';
-import AboutTab from './tabs/AboutTab';
 import { requestAPI } from './jupyterlab/handler';
 import useStore from './state/zustand';
+import NbModelTab from './tabs/NbModelTab';
+import AboutTab from './tabs/AboutTab';
 
 export type NbModelProps = {
   adapter?: JupyterLabAppAdapter;

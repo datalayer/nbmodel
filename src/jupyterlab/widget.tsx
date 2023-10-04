@@ -1,4 +1,5 @@
-import { JupyterFrontEnd } from '@jupyterlab/application';
+import { JupyterFrontEnd, JupyterLab } from '@jupyterlab/application';
+import { JupyterLabAppAdapter } from '@datalayer/jupyter-react';
 import { ReactWidget } from '@jupyterlab/apputils';
 import NbModel from '../NbModel';
 
@@ -11,6 +12,6 @@ export class NbModelWidget extends ReactWidget {
   }
 
   render(): JSX.Element {
-    return <NbModel jupyterFrontend={this._app} />;
+    return <NbModel adapter={JupyterLabAppAdapter.create(this._app as JupyterLab)} />;
   }
 }

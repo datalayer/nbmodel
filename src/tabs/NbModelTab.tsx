@@ -1,10 +1,10 @@
 import { HardDriveIcon } from '@datalayer/icons-react';
 import { PlayRoundIcon } from '@datalayer/icons-react';
 import { Box, NavList } from '@primer/react';
-import { NbModelProps } from '../NbModel';
 import Drives from './content/Drives';
 import Playground from './content/Playground';
 import useStore from '../state/zustand';
+import { NbModelProps } from '../NbModel';
 
 const NbModelTab = (props: NbModelProps) => {
   const { adapter } = props;
