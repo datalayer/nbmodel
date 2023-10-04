@@ -11,6 +11,6 @@ export class NbModelWidget extends ReactWidget {
   }
 
   render(): JSX.Element {
-    return <NbModel jupyterFrontEnd={this._app} />;
+    return <NbModel jupyterFrontend={this._app} />;
   }
 }

@@ -4,41 +4,27 @@ import { Message } from '@lumino/messaging';
 import { Signal } from '@lumino/signaling';
 import { ExampleDocModel, Position } from './model';
 
-/**
- * DocumentWidget: widget that represents the view or editor for a file type.
- */
 export class ExampleDocWidget extends DocumentWidget<ExamplePanel, ExampleDocModel> {
+
   constructor(options: DocumentWidget.IOptions<ExamplePanel, ExampleDocModel>) {
     super(options);
   }
 
-  /**
-   * Dispose of the resources held by the widget.
-   */
   dispose(): void {
     this.content.dispose();
     super.dispose();
   }
 }
 
-/**
- * Widget that contains the main view of the DocumentWidget.
- */
 export class ExamplePanel extends Widget {
-  /**
-   * Construct a `ExamplePanel`.
-   *
-   * @param context - The documents context.
-   */
+
   constructor(context: DocumentRegistry.IContext<ExampleDocModel>) {
     super();
-    this.addClass('jp-example-canvas');
-
+    this.addClass('dla-Example-Canvas');
     this._model = context.model;
     this._isDown = false;
     this._offset = { x: 0, y: 0 };
     this._clients = new Map<string, HTMLElement>();
-
     context.ready.then(value => {
       this._model.contentChanged.connect(this._onContentChanged);
       this._model.clientChanged.connect(this._onClientChanged);
@@ -47,14 +33,11 @@ export class ExamplePanel extends Widget {
     });
 
     this._cube = document.createElement('div');
-    this._cube.className = 'jp-example-cube';
+    this._cube.className = 'dla-Example-Cube';
     this._onContentChanged();
     this.node.appendChild(this._cube);
   }
 
-  /**
-   * Dispose of the resources held by the widget.
-   */
   dispose(): void {
     if (this.isDisposed) {
       return;
@@ -64,11 +47,6 @@ export class ExamplePanel extends Widget {
     super.dispose();
   }
 
-  /**
-   * Handle `after-attach` messages sent to the widget.
-   *
-   * @param msg Widget layout message
-   */
   protected onAfterAttach(msg: Message): void {
     super.onAfterAttach(msg);
     this._cube.addEventListener('mousedown', this, true);
@@ -78,11 +56,6 @@ export class ExamplePanel extends Widget {
     this.node.addEventListener('mousemove', this, true);
   }
 
-  /**
-   * Handle `before-detach` messages sent to the widget.
-   *
-   * @param msg Widget layout message
-   */
   protected onBeforeDetach(msg: Message): void {
     this._cube.removeEventListener('mousedown', this, true);
     this._cube.removeEventListener('mouseup', this, true);
@@ -92,11 +65,6 @@ export class ExamplePanel extends Widget {
     super.onBeforeDetach(msg);
   }
 
-  /**
-   * Handle event messages sent to the widget.
-   *
-   * @param event Event on the widget
-   */
   handleEvent(event: MouseEvent): void {
     event.preventDefault();
     event.stopPropagation();
@@ -144,23 +112,12 @@ export class ExamplePanel extends Widget {
     }
   }
 
-  /**
-   * Callback to listen for changes on the model. This callback listens
-   * to changes on shared model's content.
-   */
   private _onContentChanged = (): void => {
     this._cube.style.left = this._model.position.x + 'px';
     this._cube.style.top = this._model.position.y + 'px';
     this._cube.innerText = this._model.content;
   };
 
-  /**
-   * Callback to listen for changes on the model. This callback listens
-   * to changes on the different clients sharing the document.
-   *
-   * @param sender The DocumentModel that triggers the changes.
-   * @param clients The list of client's states.
-   */
   private _onClientChanged = (
     sender: ExampleDocModel,
     clients: Map<number, any>
@@ -175,7 +132,7 @@ export class ExamplePanel extends Widget {
             elt.style.top = client.mouse.y + 'px';
           } else {
             const el = document.createElement('div');
-            el.className = 'jp-example-client';
+            el.className = 'dla-Example-Client';
             el.style.left = client.mouse.x + 'px';
             el.style.top = client.mouse.y + 'px';
             el.style.backgroundColor = client.user.color;

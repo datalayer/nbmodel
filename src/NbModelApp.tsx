@@ -1,17 +1,17 @@
-///<reference types="webpack-env" />
+/// <reference types="webpack-env" />
 
 import { createRoot } from 'react-dom/client';
-import NbModelJupyterLab from './NbModelJupyterLab';
+import NbModelJupyterLabHeadless from './NbModelJupyterLabHeadless';
 
 const div = document.createElement('div');
 document.body.appendChild(div);
 const root = createRoot(div)
 
 if (module.hot) {
-  module.hot.accept('./NbModelJupyterLab', () => {
-    const NbModelJupyterLab = require('./NbModelJupyterLab').default;
-    root.render(<NbModelJupyterLab/>);
+  module.hot.accept('./NbModelJupyterLabHeadless', () => {
+    const NbModelJupyterLabHeadless = require('./NbModelJupyterLabHeadless').default;
+    root.render(<NbModelJupyterLabHeadless/>);
   })
 }
 
-root.render(<NbModelJupyterLab/>);
+root.render(<NbModelJupyterLabHeadless/>);

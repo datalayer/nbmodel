@@ -17,7 +17,7 @@ const JupyterLabComponent = () => (
 )
 
 export const NbModelJupyterLab = () => (
-  <Jupyter startDefaultKernel={false} disableCssLoading={true}>
+  <Jupyter startDefaultKernel={false} disableCssLoading={true} collaborative={true}>
     <JupyterLabComponent/>
   </Jupyter>
 )

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { createGlobalStyle } from 'styled-components';
-import { JupyterLab } from '@jupyterlab/application';
 import { Jupyter, JupyterLabApp, JupyterLabAppAdapter } from '@datalayer/jupyter-react';
 import NbModel from './NbModel';
 
@@ -15,13 +14,13 @@ const ThemeGlobalStyle = createGlobalStyle<any>`
 `
 
 const JupyterLabHeadless = () => {
-  const [jupyterlab, setJupyterlab] = useState<JupyterLab>();
+  const [jupyterlabAppAdapter, setJupyterlabAppAdapter] = useState<JupyterLabAppAdapter>();
   const onReady = (jupyterlabAppAdapter: JupyterLabAppAdapter) => {
-    setJupyterlab(jupyterlabAppAdapter.jupyterlab);
+    setJupyterlabAppAdapter(jupyterlabAppAdapter);
   }
   return (
     <>
-      {jupyterlab && <NbModel jupyterFrontEnd={jupyterlab}/>}
+      {jupyterlabAppAdapter && <NbModel adapter={jupyterlabAppAdapter}/>}
       <JupyterLabApp
         extensions={[
           lightThemeExtension,
@@ -36,7 +35,7 @@ const JupyterLabHeadless = () => {
 }
 
 export const NbModelJupyterLabHeadless = () => (
-  <Jupyter startDefaultKernel={false} disableCssLoading={true}>
+  <Jupyter startDefaultKernel={false} disableCssLoading={true} collaborative={true}>
     <ThemeGlobalStyle />
     <JupyterLabHeadless/>
   </Jupyter>

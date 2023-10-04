@@ -2,14 +2,16 @@
     overflow-y: visible;
 }
 
-.jp-example-canvas {
+.dla-Example-Canvas {
     width: 100%;
-    height: 100%;
+    min-height: 800px;
+    height: 800px;
     background-color: var(--jp-cell-editor-background);
 }
 
-.jp-example-cube {
+.dla-Example-Cube {
     width: 100px;
+    height: 100px;
     height: 100px;
     position: absolute;
     background-color: var(--jp-private-notebook-selected-color);
@@ -18,7 +20,7 @@
     align-items: center;
 }
 
-.jp-example-client {
+.dla-Example-Client {
     width: 25px;
     height: 25px;
     position: absolute;

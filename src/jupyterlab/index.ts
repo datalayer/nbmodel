@@ -32,7 +32,6 @@ const plugin: JupyterFrontEndPlugin<void> = {
     launcher: ILauncher
   ) => {
     const { commands } = app;
-    console.log('---', exampleDocTracker);
     const command = CommandIDs.create;
     commands.addCommand(command, {
       caption: 'Show NbModel',
