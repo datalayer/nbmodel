@@ -1,16 +1,16 @@
 import { ABCWidgetFactory, DocumentRegistry } from '@jupyterlab/docregistry';
 import { Contents } from '@jupyterlab/services';
-import { ExampleDocWidget, ExamplePanel } from './widget';
+import { PlaygroundWidget, ExamplePanel } from './widget';
 import { ExampleDoc, ExampleDocModel } from './model';
 
-export class ExampleWidgetFactory extends ABCWidgetFactory<ExampleDocWidget, ExampleDocModel> {
+export class ExampleWidgetFactory extends ABCWidgetFactory<PlaygroundWidget, ExampleDocModel> {
 
   constructor(options: DocumentRegistry.IWidgetFactoryOptions) {
     super(options);
   }
 
-  protected createNewWidget(context: DocumentRegistry.IContext<ExampleDocModel>): ExampleDocWidget {
-    return new ExampleDocWidget({
+  protected createNewWidget(context: DocumentRegistry.IContext<ExampleDocModel>): PlaygroundWidget {
+    return new PlaygroundWidget({
       context,
       content: new ExamplePanel(context)
     });

@@ -1,9 +1,9 @@
-import { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application';
+import { JupyterFrontEnd, JupyterFrontEndPlugin, ILayoutRestorer } from '@jupyterlab/application';
+import { MainAreaWidget, ICommandPalette, WidgetTracker } from '@jupyterlab/apputils';
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
-import { MainAreaWidget, ICommandPalette } from '@jupyterlab/apputils';
 import { ILauncher } from '@jupyterlab/launcher';
 import icon from '@datalayer/icons-react/data2/SunIconLabIcon';
-import docExtension, { IExampleDocTracker } from "./doc/index";
+import docExtension, { INbModelPlaygroundTracker } from "./doc/index";
 import { requestAPI } from './handler';
 import { NbModelWidget } from './widget';
 
@@ -22,17 +22,27 @@ namespace CommandIDs {
 const plugin: JupyterFrontEndPlugin<void> = {
   id: '@datalayer/nbmodel:plugin',
   autoStart: true,
-  requires: [ICommandPalette, IExampleDocTracker],
-  optional: [ISettingRegistry, ILauncher],
+  requires: [ICommandPalette, INbModelPlaygroundTracker],
+  optional: [ISettingRegistry, ILauncher, ILayoutRestorer],
   activate: (
     app: JupyterFrontEnd,
     palette: ICommandPalette,
-    exampleDocTracker: IExampleDocTracker,
-    settingRegistry: ISettingRegistry | null,
-    launcher: ILauncher
+    nbmodelPlaygroundTracker: INbModelPlaygroundTracker,
+    settingRegistry?: ISettingRegistry,
+    launcher?: ILauncher,
+    restorer?: ILayoutRestorer,
   ) => {
     const { commands } = app;
     const command = CommandIDs.create;
+    const tracker = new WidgetTracker<MainAreaWidget<NbModelWidget>>({
+      namespace: 'nbmodel',
+    });
+    if (restorer) {
+      void restorer.restore(tracker, {
+        command,
+        name: () => 'nbmodel',
+      });
+    }
     commands.addCommand(command, {
       caption: 'Show NbModel',
       label: 'NbModel',
@@ -43,6 +53,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         widget.title.label = 'NbModel';
         widget.title.icon = icon;
         app.shell.add(widget, 'main');
+        tracker.add(widget);
       }
     });
     const category = 'Datalayer';
@@ -54,7 +65,6 @@ const plugin: JupyterFrontEndPlugin<void> = {
         rank: 1.3,
       });
     }
-    console.log('JupyterLab plugin @datalayer/nbmodel is activated!');
     if (settingRegistry) {
       settingRegistry
         .load(plugin.id)
@@ -73,7 +83,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
         console.error(
           `Error while accessing the jupyter server extension.\n${reason}`
         );
-      });
+      }
+    );
+    console.log('JupyterLab plugin @datalayer/nbmodel is activated!');
   }
 };
 

@@ -1,19 +1,19 @@
 import { useState, useEffect } from 'react';
 import { LuminoBox } from '@datalayer/jupyter-react';
-import { ExampleDocWidget } from './../../jupyterlab/doc/widget';
+import { PlaygroundWidget } from './../../jupyterlab/doc/widget';
 import { NbModelProps } from '../../NbModel';
 
 const Playground = (props: NbModelProps) => {
   const { adapter } = props;
-  const [doc, setDoc] = useState<ExampleDocWidget>();
+  const [doc, setDoc] = useState<PlaygroundWidget>();
   useEffect(() => {
     if (adapter) {
       const createPanel = async () => {
-        const jupyterlab = adapter.jupyterlab;
-        await jupyterlab.commands.execute('apputils:reset');
-        const doc = await jupyterlab.commands.execute('docmanager:open', { 
+        const jupyterLab = adapter.jupyterLab;
+        await jupyterLab.commands.execute('apputils:reset');
+        const doc = await jupyterLab.commands.execute('docmanager:open', { 
           path: "RTC:test.example",
-        }) as ExampleDocWidget;
+        }) as PlaygroundWidget;
         setDoc(doc);
       }
       createPanel().catch(console.error);

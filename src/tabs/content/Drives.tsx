@@ -14,12 +14,12 @@ const Drives = (props: NbModelProps) => {
   const [drives, setDrives] = useState<Drive[]>();
   useEffect(() => {
     if (adapter) {
-      const defaultDrive: Contents.IDrive = (adapter.jupyterlab.serviceManager.contents as any)["_defaultDrive"];
+      const defaultDrive: Contents.IDrive = (adapter.jupyterLab.serviceManager.contents as any)["_defaultDrive"];
       setDefaultDrive({
         id: -1,
         ...defaultDrive,
       });
-      const drives = Array.from(((adapter.jupyterlab.serviceManager.contents as any)["_additionalDrives"] as Map<string, Contents.IDrive>).values());
+      const drives = Array.from(((adapter.jupyterLab.serviceManager.contents as any)["_additionalDrives"] as Map<string, Contents.IDrive>).values());
       setDrives(drives.map((drive, id) => {
         return {
           id,

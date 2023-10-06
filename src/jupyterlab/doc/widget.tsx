@@ -4,7 +4,7 @@ import { Message } from '@lumino/messaging';
 import { Signal } from '@lumino/signaling';
 import { ExampleDocModel, Position } from './model';
 
-export class ExampleDocWidget extends DocumentWidget<ExamplePanel, ExampleDocModel> {
+export class PlaygroundWidget extends DocumentWidget<ExamplePanel, ExampleDocModel> {
 
   constructor(options: DocumentWidget.IOptions<ExamplePanel, ExampleDocModel>) {
     super(options);

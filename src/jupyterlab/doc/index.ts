@@ -4,37 +4,37 @@ import { WidgetTracker, IWidgetTracker } from '@jupyterlab/apputils';
 import { Token } from '@lumino/coreutils';
 import { ExampleWidgetFactory, ExampleDocModelFactory } from './factory';
 import { ExampleDoc } from './model';
-import { ExampleDocWidget } from './widget';
+import { PlaygroundWidget } from './widget';
 
 /**
  * The name of the factory that creates editor widgets.
  */
 const FACTORY = 'Example Editor';
 
-export type IExampleDocTracker = IWidgetTracker<ExampleDocWidget>;
+export type INbModelPlaygroundTracker = IWidgetTracker<PlaygroundWidget>;
 
 // Export a token so other extensions can require it
-export const IExampleDocTracker = new Token<IExampleDocTracker>(
-  'exampleDocTracker'
+export const INbModelPlaygroundTracker = new Token<INbModelPlaygroundTracker>(
+  'INbModelPlayground:Tracker'
 );
 
 /**
  * Initialization data for the documents extension.
  */
-const extension: JupyterFrontEndPlugin<IExampleDocTracker> = {
+const extension: JupyterFrontEndPlugin<INbModelPlaygroundTracker> = {
   id: '@datalayer/nbmodel:playground',
-  description: 'JupyterLab extension for a collaborative playground.',
+  description: 'JupyterLab extension for a nbmodel playground.',
   autoStart: true,
   requires: [ILayoutRestorer],
   optional: [ICollaborativeDrive],
-  provides: IExampleDocTracker,
+  provides: INbModelPlaygroundTracker,
   activate: (
     app: JupyterFrontEnd,
     restorer: ILayoutRestorer,
     drive: ICollaborativeDrive | null
   ) => {
     const namespace = 'documents-example';
-    const tracker = new WidgetTracker<ExampleDocWidget>({ namespace });
+    const tracker = new WidgetTracker<PlaygroundWidget>({ namespace });
     if (restorer) {
       restorer.restore(tracker, {
         command: 'docmanager:open',

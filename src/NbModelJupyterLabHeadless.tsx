@@ -14,13 +14,13 @@ const ThemeGlobalStyle = createGlobalStyle<any>`
 `
 
 const JupyterLabHeadless = () => {
-  const [jupyterlabAppAdapter, setJupyterlabAppAdapter] = useState<JupyterLabAppAdapter>();
-  const onReady = (jupyterlabAppAdapter: JupyterLabAppAdapter) => {
-    setJupyterlabAppAdapter(jupyterlabAppAdapter);
+  const [jupyterLabAppAdapter, setJupyterlabAppAdapter] = useState<JupyterLabAppAdapter>();
+  const onJupyterLab = (jupyterLabAppAdapter: JupyterLabAppAdapter) => {
+    setJupyterlabAppAdapter(jupyterLabAppAdapter);
   }
   return (
     <>
-      {jupyterlabAppAdapter && <NbModel adapter={jupyterlabAppAdapter}/>}
+      {jupyterLabAppAdapter && <NbModel adapter={jupyterLabAppAdapter}/>}
       <JupyterLabApp
         extensions={[
           lightThemeExtension,
@@ -28,7 +28,7 @@ const JupyterLabHeadless = () => {
           nbmodelExtension,
         ]}
         headless={true}
-        onReady={onReady}
+        onJupyterLab={onJupyterLab}
       />
     </>
   )
