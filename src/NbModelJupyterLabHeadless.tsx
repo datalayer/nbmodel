@@ -14,9 +14,9 @@ const ThemeGlobalStyle = createGlobalStyle<any>`
 `
 
 const JupyterLabHeadless = () => {
-  const [jupyterLabAppAdapter, setJupyterlabAppAdapter] = useState<JupyterLabAppAdapter>();
+  const [jupyterLabAppAdapter, setJupyterLabAppAdapter] = useState<JupyterLabAppAdapter>();
   const onJupyterLab = (jupyterLabAppAdapter: JupyterLabAppAdapter) => {
-    setJupyterlabAppAdapter(jupyterLabAppAdapter);
+    setJupyterLabAppAdapter(jupyterLabAppAdapter);
   }
   return (
     <>
