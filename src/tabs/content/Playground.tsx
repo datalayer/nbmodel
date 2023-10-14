@@ -12,7 +12,7 @@ const Playground = (props: NbModelProps) => {
         const jupyterLab = adapter.jupyterLab;
         await jupyterLab.commands.execute('apputils:reset');
         const doc = await jupyterLab.commands.execute('docmanager:open', { 
-          path: "RTC:test.example",
+          path: "RTC:index.example",
         }) as PlaygroundWidget;
         setDoc(doc);
       }

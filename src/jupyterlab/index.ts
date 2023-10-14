@@ -2,7 +2,7 @@ import { JupyterFrontEnd, JupyterFrontEndPlugin, ILayoutRestorer } from '@jupyte
 import { MainAreaWidget, ICommandPalette, WidgetTracker } from '@jupyterlab/apputils';
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import { ILauncher } from '@jupyterlab/launcher';
-import icon from '@datalayer/icons-react/data2/SunIconLabIcon';
+import icon from '@datalayer/icons-react/data2/SunIconJupyterLab';
 import docExtension, { INbModelPlaygroundTracker } from "./doc/index";
 import { requestAPI } from './handler';
 import { NbModelWidget } from './widget';
@@ -85,7 +85,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         );
       }
     );
-    console.log('JupyterLab plugin @datalayer/nbmodel is activated!');
+    console.log('JupyterLab plugin @datalayer/nbmodel:plugin is activated.');
   }
 };
 
