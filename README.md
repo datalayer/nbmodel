@@ -6,6 +6,10 @@
 
 > A collaborative and extensible data model on top of Jupyter NbFormat.
 
+NbModel is a collaborative and extensible data model on top of [Jupyter NbFormat](https://github.com/jupyter/nbformat).
+
+It is used as foundation for [Jupyter RTC](https://github.com/datalayer/jupyter-rtc).
+
 ```bash
 yarn
 yarn build
