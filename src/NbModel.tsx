@@ -4,7 +4,7 @@ import { UnderlineNav } from '@primer/react/drafts';
 import { JupyterLabAppAdapter } from '@datalayer/jupyter-react';
 import { SunIcon } from '@datalayer/icons-react';
 import { requestAPI } from './jupyterlab/handler';
-import useStore from './state';
+import useStore from './state/zustand';
 import NbModelTab from './tabs/NbModelTab';
 import AboutTab from './tabs/AboutTab';
 
