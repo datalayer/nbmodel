@@ -96,13 +96,9 @@ class NbModelApp(DatalayerApp):
     aliases = nbmodel_aliases
     flags = nbmodel_flags
 
-    cloud = Unicode("ovh", config=True, help="The app directory to build in")
+    cloud = Unicode("ovh", config=True, help="")
 
-    minimize = Bool(
-        True,
-        config=True,
-        help="Whether to minimize a production build (defaults to True).",
-    )
+    minimize = Bool(True, config=True, help="")
 
     subcommands = {
         "config": (NbModelConfigApp, NbModelConfigApp.description.splitlines()[0]),
