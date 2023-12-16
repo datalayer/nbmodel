@@ -44,13 +44,13 @@ const plugin: JupyterFrontEndPlugin<void> = {
       });
     }
     commands.addCommand(command, {
-      caption: 'Show NbModel',
-      label: 'NbModel',
+      caption: 'Show Jupyter NbModel',
+      label: 'Jupyter NbModel',
       icon,
       execute: () => {
         const content = new NbModelWidget(app);
         const widget = new MainAreaWidget<NbModelWidget>({ content });
-        widget.title.label = 'NbModel';
+        widget.title.label = 'Jupyter NbModel';
         widget.title.icon = icon;
         app.shell.add(widget, 'main');
         tracker.add(widget);
