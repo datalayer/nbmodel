@@ -2,7 +2,7 @@ import { JupyterFrontEnd, JupyterFrontEndPlugin, ILayoutRestorer } from '@jupyte
 import { MainAreaWidget, ICommandPalette, WidgetTracker } from '@jupyterlab/apputils';
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import { ILauncher } from '@jupyterlab/launcher';
-import icon from '@datalayer/icons-react/data2/SunIconJupyterLab';
+import icon from '@datalayer/icons-react/data2/SquareWhiteLargeIconJupyterLab';
 import docExtension, { INbModelPlaygroundTracker } from "./doc/index";
 import { requestAPI } from './handler';
 import { NbModelWidget } from './widget';

@@ -1,6 +1,6 @@
 /** @type {import('@docusaurus/types').DocusaurusConfig} */
 module.exports = {
-  title: '🪐 ☀️ NbModel documentation',
+  title: '🪐 ⬜ NbModel documentation',
   tagline: 'NbModel documentation',
   url: 'https://datalayer.io',
   baseUrl: '/',
