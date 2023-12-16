@@ -11,7 +11,7 @@ const AboutTab = (props: Props): JSX.Element => {
   const [egg, setEgg] = useState(false);
   return (
     <>
-      <Pagehead as="h2">🪐 ⬜ NbModel<Label sx={{marginLeft: 1}}>{version}</Label></Pagehead>
+      <Pagehead as="h2">🪐 🛞 NbModel<Label sx={{marginLeft: 1}}>{version}</Label></Pagehead>
       <Box>
         <Text>NbModel: A collaborative and extensible data model on top of Jupyter NbFormat.</Text>
       </Box>
