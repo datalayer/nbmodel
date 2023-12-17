@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { ThemeProvider, BaseStyles, Box } from '@primer/react';
 import { UnderlineNav } from '@primer/react/drafts';
 import { JupyterLabAppAdapter } from '@datalayer/jupyter-react';
-import { SunIcon } from '@datalayer/icons-react';
+import { WheelIcon } from '@datalayer/icons-react';
 import { requestAPI } from './jupyterlab/handler';
 import useStore from './state/zustand';
 import NbModelTab from './tabs/NbModelTab';
@@ -38,7 +38,7 @@ const NbModel = (props: NbModelProps) => {
                 <UnderlineNav.Item aria-label="nbmodel-nbmodel" aria-current={intTab === 0 ? "page" : undefined} onSelect={e => {e.preventDefault(); setTab(0.0);}}>
                   NbModel
                 </UnderlineNav.Item>
-                <UnderlineNav.Item aria-label="nbmodel-about" aria-current={intTab === 1 ? "page" : undefined} icon={() => <SunIcon colored/>} onSelect={e => {e.preventDefault(); setTab(1.0);}}>
+                <UnderlineNav.Item aria-label="nbmodel-about" aria-current={intTab === 1 ? "page" : undefined} icon={() => <WheelIcon colored/>} onSelect={e => {e.preventDefault(); setTab(1.0);}}>
                   About
                 </UnderlineNav.Item>
               </UnderlineNav>

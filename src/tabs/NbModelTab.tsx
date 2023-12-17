@@ -1,5 +1,4 @@
-import { HardDriveIcon } from '@datalayer/icons-react';
-import { PlayRoundIcon } from '@datalayer/icons-react';
+import { HardDriveIcon, PlayRoundIcon } from '@datalayer/icons-react';
 import { Box, NavList } from '@primer/react';
 import Drives from './content/Drives';
 import Playground from './content/Playground';
