@@ -16,7 +16,6 @@ body {
 .dla-Example-Cube {
     width: 100px;
     height: 100px;
-    height: 100px;
     position: absolute;
     background-color: var(--jp-private-notebook-selected-color);
     display: flex;
