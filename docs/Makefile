@@ -59,7 +59,7 @@ publish: build ## publish
 			--recursive \
 			--profile datalayer && \
 	  aws cloudfront create-invalidation \
-			--distribution-id xxx	 \
+			--distribution-id E2GHVSVV9BCHBW \
 			--paths "/*" \
 			--profile datalayer && \
 	echo open ✨  https://nbmodel.datalayer.tech )
