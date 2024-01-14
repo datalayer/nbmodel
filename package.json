@@ -231,6 +231,7 @@
     "extension": "lib/jupyterlab/index.js",
     "outputDir": "nbmodel/labextension",
     "schemaDir": "schema",
+    "webpackConfig": "./webpack.lab-config.js",
     "sharedPackages": {
       "@jupyter/docprovider": {
         "bundled": true,
