@@ -1,8 +1,15 @@
 {
-  "jupyter.lab.shortcuts": [],
-  "title": "@datalayer/nbmodel",
-  "description": "@datalayer/nbmodel settings.",
+  "title": "Jupyter NbModel",
+  "description": "Jupyter NbModel settings.",
   "type": "object",
-  "properties": {},
-  "additionalProperties": false
+  "properties": {
+    "showInLauncher": {
+      "title": "Show Jupyter NbModel in the launcher",
+      "description": "Show Jupyter NbModel in the launcher",
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "jupyter.lab.shortcuts": []
 }
