@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pagehead, Label, Text, Link, Box } from '@primer/react';
+import { PageHeader, Label, Text, Link, Box } from '@primer/react';
 import { ECharlesIcon } from '@datalayer/icons-react/eggs';
 
 type Props = {
@@ -11,7 +11,7 @@ const AboutTab = (props: Props): JSX.Element => {
   const [egg, setEgg] = useState(false);
   return (
     <>
-      <Pagehead as="h2">🪐 🛞 NbModel<Label sx={{marginLeft: 1}}>{version}</Label></Pagehead>
+      <PageHeader as="h2">🪐 🛞 NbModel<Label sx={{marginLeft: 1}}>{version}</Label></PageHeader>
       <Box>
         <Text>NbModel: A collaborative and extensible data model on top of Jupyter NbFormat.</Text>
       </Box>

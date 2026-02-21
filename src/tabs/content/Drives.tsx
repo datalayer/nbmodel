@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Label, Text } from '@primer/react';
-import { Table, DataTable, PageHeader } from '@primer/react/drafts';
+import { Table, DataTable, PageHeader } from '@primer/react/experimental';
 import { Contents } from '@jupyterlab/services';
 import { NbModelProps } from '../../NbModel';
 

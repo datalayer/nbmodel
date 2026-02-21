@@ -12,10 +12,10 @@ It is used as foundation for [Jupyter RTC](https://github.com/datalayer/jupyter-
 
 ```bash
 yarn
-yarn build
+npm run build
 # open http://localhost:3063
 # open http://localhost:8888/api/jupyter/lab?token=60c1661cc408f978c309d04157af55c9588ff9557c9380e4fb50785750703da6
-yarn start
+npm start
 ```
 
 ```bash
@@ -24,5 +24,5 @@ jupyter labextension develop . --overwrite
 jupyter labextension list
 jupyter server extension list
 # open http://localhost:8888/api/jupyter/lab?token=60c1661cc408f978c309d04157af55c9588ff9557c9380e4fb50785750703da6
-yarn jupyterlab
+npm jupyterlab
 ```

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling==1.21.1", "jupyterlab==4.1.0b0", "hatch-nodejs-version"]
+requires = ["hatchling==1.21.1", "jupyterlab==4.1.0", "hatch-nodejs-version"]
 build-backend = "hatchling.build"
 
 [project]
@@ -25,7 +25,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "jupyter_server>=2,<3",
+    "jupyter_server>=2.10,<3",
     "jupyter_ydoc==1.1.1",
     "y_py==0.6.0",
     "ypy_websocket==0.12.3",
