@@ -115,8 +115,30 @@ class _Batch:
         return self._model
 
     def __exit__(self, *exc: Any) -> None:
-        self._model._batching -= 1
-        self._model.commit()
+        model = self._model
+        model._batching -= 1
+        if model._is_current():
+            model._commit()
+        else:
+            model.commit()
+
+
+class _Index:
+    """The cells of a notebook as they were at one version of its document.
+
+    `ops` is that version: how many operations the document holds, those of
+    its open transaction included. Every edit and every import adds to it,
+    so the index is the document's as long as the count is what it was.
+    """
+
+    __slots__ = ("ops", "root", "nodes", "ids")
+
+    def __init__(self, ops: int, root: Optional[TreeID], nodes: List[TreeID]):
+        self.ops = ops
+        self.root = root
+        self.nodes = nodes
+        # Cell id to node, built when a cell is first asked for by its id.
+        self.ids: Optional[Dict[str, TreeID]] = None
 
 
 @dataclass
@@ -147,6 +169,13 @@ class NotebookModel(MutableSequence):
     `RoomClient`'s. Every edit is committed with the model's origin, which is
     what sends it to the room; group several in `with model.batch():` to send
     them as one update.
+
+    Finding a cell does not read the whole notebook: the model keeps the list
+    of its cells and checks, on every use, that the document is at the version
+    the list was read at. Whatever else changes the document (an import, an
+    edit made without the model, another model) moves that version and the
+    list is read again. One model is used by one thread at a time; imports
+    may come from another.
     """
 
     def __init__(self, doc: Optional[LoroDoc] = None, *, origin: str = "loro-sync"):
@@ -156,13 +185,38 @@ class NotebookModel(MutableSequence):
         if not self.tree.is_fractional_index_enabled():
             self.tree.enable_fractional_index(0)
         self._batching = 0
+        self._index: Optional[_Index] = None
 
     # -- transactions
 
     def commit(self) -> None:
         if self._batching == 0:
-            self.doc.set_next_commit_origin(self.origin)
-            self.doc.commit()
+            self.doc.commit_with(origin=self.origin)
+
+    def _commit(self) -> None:
+        """Commit an edit of a method that found its cell through `_cells()`
+        and, when it added, removed or moved a cell, did the same to the
+        index. The index then stays the document's: the edit is all that
+        happened since it was checked.
+
+        An import that slipped in from another thread is seen: it commits the
+        open transaction before it adds its operations, so the document then
+        holds more new operations than its transaction does. The count is
+        read before the transaction, for an import between the two reads to
+        show the same way, and once more after the commit."""
+        index = self._index
+        if index is None:
+            self.commit()
+            return
+        doc = self.doc
+        ops = doc.len_ops
+        pending = doc.get_pending_txn_len()
+        if self._batching == 0:
+            doc.commit_with(origin=self.origin)
+        if ops - index.ops <= pending and (self._batching or doc.len_ops == ops):
+            index.ops = ops
+        else:
+            self._index = None
 
     def batch(self) -> _Batch:
         """Group edits into one commit: ``with model.batch(): ...``."""
@@ -170,34 +224,67 @@ class NotebookModel(MutableSequence):
 
     # -- structure
 
+    def _is_current(self) -> bool:
+        """Whether the index is the document's as it is now. Safe where the
+        model is read from an observer, in the middle of an import."""
+        index = self._index
+        return index is not None and self.doc.len_ops == index.ops and not self.doc.is_detached()
+
+    def _cells(self) -> _Index:
+        """The root and the cells of the notebook, read from the document
+        only when it changed since they were last read."""
+        if self._is_current():
+            return self._index
+        doc = self.doc
+        # The version first: a change that lands while the cells are read
+        # leaves an index that is older than its cells, and is read again.
+        ops = doc.len_ops
+        roots = self.tree.roots
+        root = roots[0] if roots else None
+        nodes = list(self.tree.children(root) or []) if root is not None else []
+        index = _Index(ops, root, nodes)
+        # A checked-out document shows another version with the same history.
+        self._index = None if doc.is_detached() else index
+        return index
+
     @property
     def is_empty(self) -> bool:
         """Whether the notebook was never seeded (no root node)."""
-        return len(self.tree.roots) == 0
+        return self._cells().root is None
 
     @property
     def root_id(self) -> TreeID:
-        roots = self.tree.roots
-        if not roots:
+        root = self._cells().root
+        if root is None:
             raise ValueError("The notebook has no root node")
-        return roots[0]
+        return root
 
     def _root_data(self) -> LoroMap:
         return self.tree.get_meta(self.root_id)
 
-    def _cell_ids(self) -> List[TreeID]:
-        return list(self.tree.children(self.root_id) or [])
+    def _cell_id(self, node: TreeID) -> Any:
+        return _plain(self.tree.get_meta(node).get("id"))
 
-    def _node(self, ref: CellRef) -> TreeID:
-        nodes = self._cell_ids()
+    def _find(self, index: _Index, ref: CellRef) -> TreeID:
         if isinstance(ref, str):
-            for node in nodes:
-                if _plain(self.tree.get_meta(node).get("id")) == ref:
-                    return node
-            raise KeyError(f"No cell with id {ref!r}")
+            ids = index.ids
+            if ids is None:
+                # The first cell of an id is the cell of that id.
+                ids = {}
+                for node in index.nodes:
+                    ids.setdefault(self._cell_id(node), node)
+                index.ids = ids
+            try:
+                return ids[ref]
+            except KeyError:
+                raise KeyError(f"No cell with id {ref!r}") from None
+        nodes = index.nodes
         if not -len(nodes) <= ref < len(nodes):
             raise IndexError(f"No cell at index {ref}; the notebook has {len(nodes)}")
         return nodes[ref]
+
+    def _node(self, ref: CellRef) -> TreeID:
+        return self._find(self._cells(), ref)
 
     def _data(self, ref: CellRef) -> LoroMap:
         return self.tree.get_meta(self._node(ref))
@@ -210,7 +297,11 @@ class NotebookModel(MutableSequence):
 
     def cell_ids(self) -> List[str]:
         """The ids of the cells, in order."""
-        return [_plain(self.tree.get_meta(node).get("id")) for node in self._cell_ids()]
+        return [self._cell_id(node) for node in self._cells().nodes]
+
+    def cell_id(self, index: int) -> str:
+        """The id of the cell at a position."""
+        return self._cell_id(self._node(index))
 
     def index_of(self, cell_id: str) -> int:
         """The position of the cell with an id."""
@@ -221,12 +312,14 @@ class NotebookModel(MutableSequence):
 
     # -- writing cells
 
-    def _write_cell(self, node: TreeID, cell: Cell) -> None:
+    def _write_cell(self, node: TreeID, cell: Cell) -> str:
+        """Write an nbformat cell into a new node. Returns the cell's id."""
         cell_type = cell.get("cell_type")
         if cell_type not in CELL_TYPES:
             raise ValueError(f"Unknown cell type {cell_type!r}")
         data = self.tree.get_meta(node)
-        data.insert("id", cell.get("id") or new_cell_id())
+        cell_id = cell.get("id") or new_cell_id()
+        data.insert("id", cell_id)
         data.insert("cell_type", cell_type)
         source = data.insert_container("source", LoroText())
         text = _join(cell.get("source"))
@@ -243,6 +336,7 @@ class NotebookModel(MutableSequence):
             outputs = data.insert_container("outputs", LoroList())
             for output in cell.get("outputs") or []:
                 self._push_output(outputs, output)
+        return cell_id
 
     @staticmethod
     def _push_output(outputs: LoroList, output: Output) -> None:
@@ -269,7 +363,7 @@ class NotebookModel(MutableSequence):
     ) -> str:
         """Insert a new cell; `None` or an oversized index appends. Returns its id."""
         cell = new_cell(source, cell_type, cell_id=cell_id, metadata=metadata)
-        self.insert(len(self) if index is None else index, cell)
+        self._insert(index, cell)
         return cell["id"]
 
     def add_cell(
@@ -290,23 +384,36 @@ class NotebookModel(MutableSequence):
         return self.add_cell(source, "markdown")
 
     def delete_cell(self, ref: CellRef) -> None:
-        self.tree.delete(self._node(ref))
-        self.commit()
+        index = self._cells()
+        self.tree.delete(self._find(index, ref))
+        if isinstance(ref, str):
+            self._index = None
+        else:
+            del index.nodes[ref]
+            index.ids = None
+        self._commit()
 
     def move_cell(self, ref: CellRef, to_index: int) -> None:
         """Move a cell so that it ends at `to_index`."""
-        count = len(self)
+        index = self._cells()
+        nodes = index.nodes
+        count = len(nodes)
         if not 0 <= to_index < count:
             raise IndexError(f"No cell position {to_index}; the notebook has {count}")
-        self.tree.mov_to(self._node(ref), to_index, self.root_id)
-        self.commit()
+        node = self._find(index, ref)
+        self.tree.mov_to(node, to_index, index.root)
+        if isinstance(ref, str):
+            self._index = None
+        else:
+            del nodes[ref]
+            nodes.insert(to_index, node)
+            index.ids = None
+        self._commit()
 
     # -- MutableSequence
 
     def __len__(self) -> int:
-        if self.is_empty:
-            return 0
-        return self.tree.children_num(self.root_id) or 0
+        return len(self._cells().nodes)
 
     @overload
     def __getitem__(self, index: int) -> Cell: ...
@@ -322,29 +429,52 @@ class NotebookModel(MutableSequence):
     def __setitem__(self, index: Any, cell: Any) -> None:
         if isinstance(index, slice):
             raise TypeError("Cells are replaced one at a time")
-        nodes = self._cell_ids()
+        cells = self._cells()
+        nodes = cells.nodes
         if not -len(nodes) <= index < len(nodes):
             raise IndexError(f"No cell at index {index}; the notebook has {len(nodes)}")
         at = index if index >= 0 else len(nodes) + index
         self.tree.delete(nodes[at])
-        self._write_cell(self.tree.create_at(at, self.root_id), cell)
-        self.commit()
+        node = self.tree.create_at(at, cells.root)
+        self._write_cell(node, cell)
+        nodes[at] = node
+        cells.ids = None
+        self._commit()
 
     def __delitem__(self, index: Any) -> None:
         if isinstance(index, slice):
-            nodes = self._cell_ids()[index]
-            for node in nodes:
+            for node in self._cells().nodes[index]:
                 self.tree.delete(node)
+            self._index = None
             self.commit()
             return
         self.delete_cell(index)
 
     def insert(self, index: int, cell: Cell) -> None:
         """Insert an nbformat cell at a position (list semantics)."""
-        count = len(self)
-        at = max(0, count + index) if index < 0 else min(index, count)
-        self._write_cell(self.tree.create_at(at, self.root_id), cell)
-        self.commit()
+        self._insert(index, cell)
+
+    def _insert(self, index: Optional[int], cell: Cell) -> None:
+        """Insert an nbformat cell at a position; `None` appends."""
+        cells = self._cells()
+        if cells.root is None:
+            raise ValueError("The notebook has no root node")
+        nodes = cells.nodes
+        count = len(nodes)
+        if index is None:
+            at = count
+        else:
+            at = max(0, count + index) if index < 0 else min(index, count)
+        node = self.tree.create_at(at, cells.root)
+        cell_id = self._write_cell(node, cell)
+        nodes.insert(at, node)
+        ids = cells.ids
+        if ids is not None:
+            if cell_id in ids:
+                cells.ids = None
+            else:
+                ids[cell_id] = node
+        self._commit()
 
     # -- reading cells
 
@@ -384,21 +514,25 @@ class NotebookModel(MutableSequence):
     def get_cell_source(self, ref: CellRef) -> str:
         return self._source(ref).to_string()
 
+    def cell_source_length(self, ref: CellRef) -> int:
+        """The number of characters of a cell's source."""
+        return self._source(ref).len_unicode
+
     def set_cell_source(self, ref: CellRef, source: str) -> None:
         """Replace a cell's source. Only what differs is written, so a
         concurrent edit elsewhere in the cell survives."""
         self._source(ref).update(_join(source))
-        self.commit()
+        self._commit()
 
     def insert_cell_source(self, ref: CellRef, position: int, text: str) -> None:
         """Insert text in a cell's source at a character index."""
         self._source(ref).insert(position, text)
-        self.commit()
+        self._commit()
 
     def delete_cell_source(self, ref: CellRef, position: int, length: int) -> None:
         """Delete characters of a cell's source from a character index."""
         self._source(ref).delete(position, length)
-        self.commit()
+        self._commit()
 
     # -- metadata
 
@@ -407,11 +541,11 @@ class NotebookModel(MutableSequence):
 
     def set_cell_metadata(self, ref: CellRef, key: str, value: Any) -> None:
         _container(self._data(ref).get("metadata")).insert(key, value)
-        self.commit()
+        self._commit()
 
     def delete_cell_metadata(self, ref: CellRef, key: str) -> None:
         _container(self._data(ref).get("metadata")).delete(key)
-        self.commit()
+        self._commit()
 
     def _metadata(self) -> LoroMap:
         return _container(self._root_data().get("metadata"))
@@ -423,11 +557,11 @@ class NotebookModel(MutableSequence):
 
     def set_metadata(self, key: str, value: Any) -> None:
         self._metadata().insert(key, value)
-        self.commit()
+        self._commit()
 
     def delete_metadata(self, key: str) -> None:
         self._metadata().delete(key)
-        self.commit()
+        self._commit()
 
     @property
     def nbformat(self) -> int:
@@ -444,7 +578,7 @@ class NotebookModel(MutableSequence):
 
     def set_execution_count(self, ref: CellRef, count: Optional[int]) -> None:
         self._code_data(ref).insert("execution_count", count)
-        self.commit()
+        self._commit()
 
     def get_execution_state(self, ref: CellRef) -> str:
         return _plain(self._code_data(ref).get("execution_state")) or EXECUTION_IDLE
@@ -453,7 +587,7 @@ class NotebookModel(MutableSequence):
         if state not in (EXECUTION_IDLE, EXECUTION_RUNNING):
             raise ValueError(f"Unknown execution state {state!r}")
         self._code_data(ref).insert("execution_state", state)
-        self.commit()
+        self._commit()
 
     # -- outputs
 
@@ -467,7 +601,7 @@ class NotebookModel(MutableSequence):
         """Append an output to a code cell. Returns its position."""
         outputs = self._outputs(ref)
         self._push_output(outputs, output)
-        self.commit()
+        self._commit()
         return len(outputs) - 1
 
     def set_outputs(self, ref: CellRef, outputs: Iterable[Output]) -> None:
@@ -476,11 +610,11 @@ class NotebookModel(MutableSequence):
         target.clear()
         for output in outputs:
             self._push_output(target, output)
-        self.commit()
+        self._commit()
 
     def clear_outputs(self, ref: CellRef) -> None:
         self._outputs(ref).clear()
-        self.commit()
+        self._commit()
 
     def _stream_text(self, ref: CellRef, output_index: int) -> LoroText:
         outputs = self._outputs(ref)
@@ -514,7 +648,7 @@ class NotebookModel(MutableSequence):
             length = position
         if text:
             target.insert(length, text)
-        self.commit()
+        self._commit()
         return length + len(text)
 
     def get_stream_text(self, ref: CellRef, output_index: int) -> str:
@@ -561,6 +695,7 @@ class NotebookModel(MutableSequence):
             metadata.insert(key, value)
         for index, cell in enumerate(notebook.get("cells") or []):
             self._write_cell(self.tree.create_at(index, root), cell)
+        self._index = None
         self.commit()
 
     # -- observation

@@ -253,3 +253,272 @@ def test_changes_are_observed_with_their_origin(model):
     subscription.unsubscribe()
     model.add_code_cell("unseen")
     assert len(changes) == 4
+
+
+def _document_cells(model):
+    """The cells as the document holds them, read without the model's index."""
+    roots = model.tree.roots
+    if not roots:
+        return []
+    return [model.tree.get_meta(node).get("id").value for node in model.tree.children(roots[0]) or []]
+
+
+def _assert_index_is_the_document(model):
+    ids = _document_cells(model)
+    assert model.cell_ids() == ids and len(model) == len(ids)
+    for position, cell_id in enumerate(ids):
+        assert model.cell_id(position) == cell_id
+        assert model.index_of(cell_id) == position
+        assert model.get_cell_source(cell_id) == model.get_cell_source(position)
+
+
+def test_the_cell_index_follows_every_edit(model):
+    import random
+
+    rng = random.Random(7)
+    for step in range(400):
+        count = len(model)
+        kind = rng.choice(("insert", "insert", "delete", "move", "type", "replace", "by-id", "batch"))
+        if count < 2 or kind == "insert":
+            model.insert_cell(rng.randrange(count + 1), f"s{step}", cell_id=f"c{step}")
+        elif kind == "delete":
+            model.delete_cell(rng.randrange(-count, count))
+        elif kind == "move":
+            model.move_cell(rng.randrange(-count, count), rng.randrange(count))
+        elif kind == "type":
+            at = rng.randrange(count)
+            model.insert_cell_source(at, 0, "x")
+            assert model.cell_source_length(at) == len(model.get_cell_source(at))
+        elif kind == "replace":
+            model[rng.randrange(count)] = new_cell("r", cell_id=f"r{step}")
+        elif kind == "by-id":
+            target = model.cell_ids()[rng.randrange(count)]
+            if rng.random() < 0.5:
+                model.delete_cell(target)
+            else:
+                model.move_cell(target, rng.randrange(count))
+        else:
+            with model.batch():
+                model.insert_cell(0, "b", cell_id=f"b{step}")
+                model.append_output(0, {"output_type": "stream", "name": "stdout", "text": "o"})
+                model.move_cell(0, len(model) - 1)
+                _assert_index_is_the_document(model)
+        _assert_index_is_the_document(model)
+
+
+def test_the_cell_index_is_read_once_while_the_model_alone_edits(model):
+    for index in range(5):
+        model.add_code_cell(f"c{index}")
+    calls = []
+
+    class Counting:
+        def __init__(self, tree):
+            self._tree = tree
+
+        def __getattr__(self, name):
+            if name == "children":
+                calls.append(name)
+            return getattr(self._tree, name)
+
+    model.tree = Counting(model.tree)
+    model.insert_cell_source(2, 0, "a")
+    model.insert_cell(1, "new")
+    model.delete_cell(0)
+    model.move_cell(0, 3)
+    model.set_execution_state(model.cell_id(1), "running")
+    with model.batch():
+        for _ in range(10):
+            model.append_output(1, {"output_type": "stream", "name": "stdout", "text": "o"})
+    model.set_cell_source(-1, "z")
+    assert calls == []
+
+
+def test_the_cell_index_sees_what_the_model_did_not_do(model):
+    a = model.add_code_cell("a")
+    b = model.add_code_cell("b")
+    # An import.
+    other = NotebookModel()
+    other.doc.import_(model.doc.export(ExportMode.Snapshot()))
+    c = other.insert_cell(0, "c")
+    other.delete_cell(b)
+    model.doc.import_(other.doc.export(ExportMode.Snapshot()))
+    assert model.cell_ids() == [c, a] and model.get_cell_source(0) == "c"
+    _assert_index_is_the_document(model)
+    # Another model on the same document, in the middle of a batch.
+    twin = NotebookModel(model.doc)
+    with model.batch():
+        model.insert_cell_source(0, 0, "x")
+        d = twin.insert_cell(0, "d")
+        assert model.cell_ids() == [d, c, a]
+        model.insert_cell_source(1, 0, "y")
+    assert model.get_cell_source(c) == "yxc" and twin.cell_ids() == [d, c, a]
+    # An edit of the tree made without any model, not committed.
+    model.tree.delete(model.tree.children(model.root_id)[0])
+    assert model.cell_ids() == [c, a] and len(model) == 2
+    model.doc.commit()
+    _assert_index_is_the_document(model)
+    # An insert that fails half-way leaves its node; the index shows it.
+    with pytest.raises(ValueError):
+        model.insert(0, {"cell_type": "sql", "source": ""})
+    assert len(model) == len(model.tree.children(model.root_id)) == 3
+    # A whole new content.
+    model.from_dict(NOTEBOOK)
+    assert model.cell_ids() == ["md", "code", "raw"]
+    # A checked-out document shows the version asked for.
+    before = model.doc.oplog_frontiers
+    model.delete_cell("md")
+    assert model.cell_ids() == ["code", "raw"]
+    model.doc.checkout(before)
+    assert model.cell_ids() == ["md", "code", "raw"]
+    model.doc.checkout_to_latest()
+    assert model.cell_ids() == ["code", "raw"]
+
+
+def test_a_cell_asked_by_id_is_the_first_of_that_id(model):
+    model.insert_cell(0, "one", cell_id="same")
+    model.insert_cell(1, "other", cell_id="else")
+    assert model.get_cell_source("same") == "one"
+    model.insert_cell(0, "two", cell_id="same")
+    assert model.get_cell_source("same") == "two" and model.index_of("same") == 0
+    model.delete_cell(0)
+    assert model.get_cell_source("same") == "one"
+
+
+class _Slipping:
+    """A document on which something else happens (as from another thread)
+    right before or after the nth call of one of its methods."""
+
+    def __init__(self, doc):
+        self._doc = doc
+        self._point = None
+        self._calls = 0
+
+    def arm(self, name, nth, side, action):
+        self._point, self._calls = (name, nth, side, action), 0
+
+    def _around(self, name, call):
+        point = self._point
+        if point is None or point[0] != name:
+            return call()
+        self._calls += 1
+        if self._calls != point[1]:
+            return call()
+        self._point = None
+        if point[2] == "before":
+            point[3]()
+            return call()
+        result = call()
+        point[3]()
+        return result
+
+    def __getattr__(self, name):
+        if name == "len_ops":
+            return self._around(name, lambda: self._doc.len_ops)
+        value = getattr(self._doc, name)
+        if not callable(value):
+            return value
+        return lambda *args, **kwargs: self._around(name, lambda: value(*args, **kwargs))
+
+
+# Where an import may slip into an edit of an indexed model: after the index
+# was checked, around the two reads the commit makes of the document, after
+# the commit, and after the last read.
+_SLIPS = [
+    ("is_detached", 1, "after"),
+    ("len_ops", 2, "before"),
+    ("len_ops", 2, "after"),
+    ("get_pending_txn_len", 1, "after"),
+    ("commit_with", 1, "after"),
+    ("len_ops", 3, "after"),
+]
+
+
+@pytest.mark.parametrize("batching", [False, True])
+@pytest.mark.parametrize("edit", ["insert", "delete", "move", "type"])
+@pytest.mark.parametrize("slip", _SLIPS)
+def test_the_cell_index_survives_an_import_in_the_middle_of_an_edit(model, slip, edit, batching):
+    for index in range(6):
+        model.add_code_cell(f"c{index}")
+    doc = model.doc
+    remote = NotebookModel()
+    remote.doc.import_(doc.export(ExportMode.Snapshot()))
+    version = remote.doc.oplog_vv
+    remote.insert_cell(0, "remote")
+    remote.delete_cell(3)
+    update = remote.doc.export(ExportMode.Updates(version))
+    slipped = []
+
+    def another_thread_imports():
+        doc.import_(update)
+        slipped.append(True)
+
+    model.doc = _Slipping(doc)
+    assert len(model) == 6  # the index is read, and current
+    model.doc.arm(*slip, another_thread_imports)
+
+    def run():
+        if edit == "insert":
+            model.insert_cell(2, "local")
+        elif edit == "delete":
+            model.delete_cell(4)
+        elif edit == "move":
+            model.move_cell(1, 4)
+        else:
+            model.insert_cell_source(5, 0, "x")
+
+    if batching:
+        with model.batch():
+            run()
+            if slipped:
+                _assert_index_is_the_document(model)
+    else:
+        run()
+    assert slipped
+    _assert_index_is_the_document(model)
+    model.insert_cell_source(0, 0, "y")
+    model.delete_cell(1)
+    _assert_index_is_the_document(model)
+
+
+def test_loro_counts_the_operations_of_the_open_transaction():
+    # What the cell index relies on: an edit shows in `len_ops` before it is
+    # committed, and a commit does not change the count.
+    doc = LoroDoc()
+    doc.get_text("text").insert(0, "abc")
+    assert doc.len_ops == 3 and doc.get_pending_txn_len() == 3
+    doc.commit()
+    assert doc.len_ops == 3 and doc.get_pending_txn_len() == 0
+
+
+@pytest.mark.parametrize("batch", [False, True])
+def test_the_model_is_read_from_an_observer_in_the_middle_of_an_import(model, batch):
+    import threading
+
+    first = model.add_code_cell("a")
+    remote = NotebookModel()
+    remote.doc.import_(model.doc.export(ExportMode.Snapshot()))
+    updates = []
+    for source in ("b", "c"):
+        version = remote.doc.oplog_vv
+        remote.insert_cell(0, source, cell_id=source)
+        updates.append(remote.doc.export(ExportMode.Updates(version)))
+    seen = []
+    subscription = model.observe(
+        lambda change: seen.append((model.cell_ids(), len(model), model.get_cell_source(first)))
+    )
+
+    def deliver():
+        if batch:
+            model.doc.import_batch(updates)
+        else:
+            for update in updates:
+                model.doc.import_(update)
+
+    # In a thread: a model that waited on the document's own lock would hang.
+    thread = threading.Thread(target=deliver, daemon=True)
+    thread.start()
+    thread.join(10)
+    assert not thread.is_alive()
+    subscription.unsubscribe()
+    assert seen[-1] == (["c", "b", first], 3, "a")
+    _assert_index_is_the_document(model)

@@ -1,6 +1,6 @@
 {
   "name": "@datalayer/nbmodel",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "The Jupyter notebook mapping on Loro: nbformat to and from a Loro document. The mapping layer of @datalayer/loro-sync, with no sync of its own.",
   "keywords": [
     "jupyter",

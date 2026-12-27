@@ -41,10 +41,10 @@ that takes a cell accepts its position or its id.
 | | |
 | --- | --- |
 | `NotebookModel(doc=None, *, origin="loro-sync")` | On a new `LoroDoc`, or on the one given. `origin` is given to the model's commits. |
-| `cells()`, `get_cell(ref)`, `cell_ids()`, `index_of(cell_id)`, `get_cell_type(ref)` | |
+| `cells()`, `get_cell(ref)`, `cell_ids()`, `cell_id(index)`, `index_of(cell_id)`, `get_cell_type(ref)` | |
 | `insert_cell(index, source, cell_type)`, `add_cell`, `add_code_cell`, `add_markdown_cell` | Return the new cell's id. |
 | `delete_cell(ref)`, `move_cell(ref, to_index)` | A move writes the cell's place, not its content. |
-| `get_cell_source`, `set_cell_source`, `insert_cell_source`, `delete_cell_source` | `set_cell_source` writes only what differs, so a concurrent edit elsewhere in the cell survives. |
+| `get_cell_source`, `cell_source_length`, `set_cell_source`, `insert_cell_source`, `delete_cell_source` | `set_cell_source` writes only what differs, so a concurrent edit elsewhere in the cell survives. `cell_source_length` does not read the text. |
 | `metadata`, `set_metadata`, `delete_metadata`, `get_cell_metadata`, `set_cell_metadata`, `delete_cell_metadata` | |
 | `nbformat`, `nbformat_minor` | |
 | `get_execution_count`, `set_execution_count`, `get_execution_state`, `set_execution_state` | Code cells. The state is `idle` or `running`. |
@@ -54,6 +54,12 @@ that takes a cell accepts its position or its id.
 | `as_dict()`, `from_dict(notebook)` | nbformat, both ways. `from_dict` replaces the whole content. |
 | `batch()` | `with model.batch(): ...` groups edits into one commit: one update sent. |
 | `observe(callback)` | Calls back with a `NotebookChange` (`local`, `origin`, `event`) after every committed change. |
+
+Finding a cell, by position or by id, does not read the whole notebook: the
+model keeps the list of its cells and reads it again only when the document
+changed without it (an import, an edit made on the document directly, another
+model). An edit of a notebook of 1,000 cells costs what it costs in one of
+10. Use one model from one thread at a time; imports may come from another.
 
 `new_cell(source, cell_type)` makes an nbformat cell, `empty_notebook()` an
 empty nbformat notebook, `new_cell_id()` a cell id.

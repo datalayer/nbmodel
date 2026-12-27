@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.1.0
+
+Python `NotebookModel`: an edit no longer reads the whole notebook to find
+its cell.
+
+- The model keeps the list of its cells (and, once a cell was asked for by
+  its id, the ids) and checks on every use that the document is where the
+  list was read: the count of its operations and of those of its open
+  transaction. Its own edits keep the list; an import, an edit made on the
+  document directly or by another model, a checkout, have it read again.
+  Before, every method listed the children of the root (and, for an id, read
+  the id of every cell): deleting a cell of a notebook of 350 cells took
+  13 µs, now 5 µs.
+- One commit call per edit (`commit_with(origin=...)`) in place of two.
+- New: `cell_id(index)`, `cell_source_length(ref)` (the length without
+  reading the text).
+- Unchanged: the schema, what is written to the document, the TypeScript
+  model.
+
 ## 2.0.0
 
 NbModel is the notebook mapping layer, and only that: nbformat to and from a
