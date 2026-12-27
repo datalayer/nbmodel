@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+
+The notebook model on Loro, declared stable: the schema, the Python and
+TypeScript models and the Jupyter binding of 0.1.1, unchanged.
+
 ## 0.1.1
 
 The first published release (0.1.0 was tagged and not published). Requires
