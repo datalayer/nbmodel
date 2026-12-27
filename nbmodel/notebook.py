@@ -125,8 +125,9 @@ class NotebookChange:
 
     `local` is True for a commit made on this LoroDoc and False for what was
     imported (from the room, a snapshot or an update). `origin` is the commit's
-    origin: the model's own for its edits, `loro-sync:remote` for what a
-    `RoomClient` or a room imported.
+    origin: the model's own for its edits, `loro-sync:remote` for an update a
+    `RoomClient` or a room imported, `checkout` for several updates they
+    imported in one pass.
     """
 
     local: bool
