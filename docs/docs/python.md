@@ -10,25 +10,29 @@ pip install nbmodel
 ```
 
 ```python
-from nbmodel import NotebookHandler, NotebookModel
+from nbmodel import NotebookModel
 ```
+
+The notebook mapping only: it installs `loro` and nothing that syncs.
 
 ## `NotebookModel`
 
-Reads and edits a notebook held in a Loro document of the `notebook` kind
-(see [Schema](schema.md)): a room's document on a server, or the document of
-a `loro_sync.RoomClient`.
+Reads and edits a notebook held in a Loro document (see
+[Schema](schema.md)): any `LoroDoc`, such as a room's document on a
+`loro_sync` server or the document of a `loro_sync.RoomClient`.
 
 ```python
-from loro_sync import RoomClient
 from nbmodel import NotebookModel
 
-async with RoomClient("ws://localhost:3002", "notebook", "nb-1", token=token) as client:
-    notebook = NotebookModel(client.doc)
-    cell_id = notebook.add_code_cell("print('hello')")      # committed, so sent
-    notebook.append_output(cell_id, {"output_type": "stream", "name": "stdout", "text": "hello\n"})
-    notebook.as_dict()                                       # nbformat
+notebook = NotebookModel()                                   # or NotebookModel(doc)
+notebook.from_dict(nbformat_dict)
+cell_id = notebook.add_code_cell("print('hello')")           # one commit
+notebook.append_output(cell_id, {"output_type": "stream", "name": "stdout", "text": "hello\n"})
+notebook.as_dict()                                           # nbformat
 ```
+
+On the document of a room (`NotebookModel(client.doc)`), each commit is what
+the room's client sends.
 
 The model is the sequence of the notebook's cells as nbformat dicts:
 `model[0]`, `len(model)`, `model.insert(1, cell)`, `del model[2]`. A method
@@ -54,16 +58,10 @@ that takes a cell accepts its position or its id.
 `new_cell(source, cell_type)` makes an nbformat cell, `empty_notebook()` an
 empty nbformat notebook, `new_cell_id()` a cell id.
 
-## `NotebookHandler`
+## In a room
 
-What a `loro_sync` room server needs for the `notebook` kind: it seeds a new
-room with an empty notebook (or with `NotebookHandler(initial=...)`), and
-converts a room to and from nbformat.
-
-```python
-from loro_sync.protocol import KIND_NOTEBOOK
-from loro_sync.rooms import MemoryStore, RoomServer
-from nbmodel import NotebookHandler
-
-server = RoomServer(MemoryStore(), handlers={KIND_NOTEBOOK: NotebookHandler()})
-```
+This package has no room server and no client. A `loro_sync` room server
+serves notebooks with its own handler of the `notebook` kind
+(`loro_sync.kinds.notebook.NotebookHandler`, built on this model): it seeds
+a new room with an empty notebook and converts a room to and from nbformat.
+See [loro-sync's Python page](https://github.com/datalayer/loro-sync/blob/main/docs/PYTHON.md).

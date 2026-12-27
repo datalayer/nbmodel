@@ -5,9 +5,9 @@
 
 import { defineConfig } from 'vitest/config';
 
-// The model, the JupyterLab shared model and the provider are tested in
-// Node, against a local relay of `@datalayer/loro-sync/server`. The
-// CodeMirror binding's test asks for jsdom itself.
+// The model and the JupyterLab shared model are tested in Node, on Loro
+// documents alone. What needs a room (the provider, presence in the editor
+// binding) is tested in `@datalayer/loro-sync`.
 export default defineConfig({
   test: {
     environment: 'node',

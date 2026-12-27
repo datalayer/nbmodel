@@ -4,9 +4,11 @@
  */
 
 /**
- * JupyterLab on Loro: a shared notebook for JupyterLab's models, its
- * CodeMirror binding with remote carets, and the provider that keeps it in
- * its room. It needs `@jupyter/ydoc` (for its interfaces only),
+ * JupyterLab on Loro: a shared notebook for JupyterLab's models and its
+ * CodeMirror binding with remote carets. No room, no connection: the
+ * notebook follows the Loro document it is given, and shows the presence it
+ * is given (`LoroNotebook.setPresence`). The provider that keeps it in a
+ * room is `LoroNotebookProvider` of `@datalayer/loro-sync/jupyter`. It needs `@jupyter/ydoc` (for its interfaces only),
  * `@lumino/signaling`, `@lumino/coreutils`, `@codemirror/state` and
  * `@codemirror/view`: optional peers, which a JupyterLab application has.
  */
@@ -38,17 +40,12 @@ export {
 } from './awareness';
 export { CellPresence } from './cellPresence';
 export { loroBinding, loroCollaboration, loroCursors, loroSyncAnnotation } from './codemirror';
-export {
-  LoroNotebookProvider,
-  doorRoom,
-  jupyterServerRoom,
-  roomOfDoor,
-  type DoorRoomOptions,
-  type JupyterServerRoomOptions,
-  type JupyterServerSession,
-  type LoroNotebookProviderOptions,
-  type NotebookDoorAnswer,
-  type NotebookRoomAddress,
-  type NotebookRoomResolver,
-  type ProviderEvents,
-} from './provider';
+export type {
+  NotebookCollaborator,
+  NotebookPeer,
+  NotebookPresence,
+  NotebookPresenceState,
+  NotebookSelection,
+  PresenceEvent,
+  PresenceUser,
+} from './presence';

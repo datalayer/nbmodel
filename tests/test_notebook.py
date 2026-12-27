@@ -8,10 +8,7 @@ from collections.abc import MutableSequence
 import pytest
 from loro import ExportMode, LoroDoc, LoroList, LoroMap, LoroText
 
-from loro_sync import protocol
-from loro_sync.kinds import KindHandler
-
-from nbmodel import NotebookHandler, NotebookModel, new_cell
+from nbmodel import NotebookModel, empty_notebook, new_cell
 
 NOTEBOOK = {
     "cells": [
@@ -35,8 +32,7 @@ NOTEBOOK = {
 @pytest.fixture
 def model() -> NotebookModel:
     model = NotebookModel()
-    NotebookHandler().seed(model.doc)
-    model.doc.commit()
+    model.from_dict(empty_notebook())
     return model
 
 
@@ -47,7 +43,6 @@ def test_nbformat_round_trip(model):
     other = NotebookModel()
     other.doc.import_(model.doc.export(ExportMode.Snapshot()))
     assert other.as_dict() == NOTEBOOK
-    assert protocol.read_kind(other.doc) == "notebook"
 
 
 def test_source_as_lines_is_joined(model):
@@ -85,7 +80,6 @@ def test_the_stored_structure_is_the_contract(model):
     assert outputs.get(1).container.get("data").value == {"text/plain": "2"}
     markdown = tree.get_meta(cells[0])
     assert markdown.get("execution_count") is None and markdown.get("outputs") is None
-    assert doc.get_map("meta").get_deep_value() == {"kind": "notebook", "schema": 1}
 
 
 def test_cells_are_a_mutable_sequence(model):
@@ -243,7 +237,7 @@ def test_changes_are_observed_with_their_origin(model):
     other = NotebookModel(origin="agent")
     other.doc.import_(model.doc.export(ExportMode.Snapshot()))
     other.append_output(cell, {"output_type": "stream", "name": "stdout", "text": "out"})
-    model.doc.import_with(other.doc.export(ExportMode.Updates(model.doc.oplog_vv)), protocol.REMOTE_ORIGIN)
+    model.doc.import_with(other.doc.export(ExportMode.Updates(model.doc.oplog_vv)), "loro-sync:remote")
     assert changes[-1] == (False, "loro-sync:remote") and len(changes) == 3
 
     # A batch is one commit, so one change.
@@ -259,15 +253,3 @@ def test_changes_are_observed_with_their_origin(model):
     subscription.unsubscribe()
     model.add_code_cell("unseen")
     assert len(changes) == 4
-
-
-def test_the_handler_is_the_notebook_kind():
-    handler = NotebookHandler()
-    assert isinstance(handler, KindHandler)
-    assert handler.kind == protocol.KIND_NOTEBOOK and handler.seeds and handler.canonical
-    doc = LoroDoc()
-    handler.import_canonical(doc, NOTEBOOK)
-    doc.commit()
-    assert handler.export_canonical(doc) == NOTEBOOK
-    with pytest.raises(ValueError):
-        handler.import_canonical(LoroDoc(), {"cells": "no"})

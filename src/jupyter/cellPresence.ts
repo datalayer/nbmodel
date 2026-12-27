@@ -9,21 +9,21 @@
  * the editors of the cells concerned, not every editor of the notebook.
  */
 
-import type { Collaborator, NotebookSelection, Presence, PresenceEvent } from '@datalayer/loro-sync';
+import type { NotebookCollaborator, NotebookPresence, PresenceEvent } from './presence';
 
 export class CellPresence {
-  private _presence: Presence<NotebookSelection> | null = null;
+  private _presence: NotebookPresence | null = null;
   private unsubscribe: (() => void) | null = null;
   private listeners = new Map<string, Set<() => void>>();
   /** The cell each peer was last seen in. */
   private cellOfPeer = new Map<string, string>();
 
-  get presence(): Presence<NotebookSelection> | null {
+  get presence(): NotebookPresence | null {
     return this._presence;
   }
 
   /** Follow the presence of a room; null to follow none. */
-  setPresence(presence: Presence<NotebookSelection> | null): void {
+  setPresence(presence: NotebookPresence | null): void {
     if (presence === this._presence) {
       return;
     }
@@ -46,7 +46,7 @@ export class CellPresence {
   }
 
   /** The others whose selection is in the cell `cellId`, one entry per user. */
-  collaboratorsIn(cellId: string): Collaborator<NotebookSelection>[] {
+  collaboratorsIn(cellId: string): NotebookCollaborator[] {
     const presence = this._presence;
     if (!presence) {
       return [];

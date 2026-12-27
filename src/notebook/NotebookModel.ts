@@ -28,7 +28,7 @@ import {
   type LoroTreeNode,
   type TreeID,
 } from 'loro-crdt';
-import { base64ToBytes, bytesToBase64 } from '@datalayer/loro-sync';
+import { base64ToBytes, bytesToBase64 } from './base64';
 import { NOTEBOOK_STATE, NOTEBOOK_TREE } from './schema';
 
 export type CellType = 'code' | 'markdown' | 'raw';

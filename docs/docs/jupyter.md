@@ -5,12 +5,17 @@ sidebar_position: 5
 
 # JupyterLab: `@datalayer/nbmodel/jupyter`
 
-A JupyterLab notebook on a Loro room: a shared model JupyterLab's
-`NotebookModel` and `CellModel` run on unchanged, the CodeMirror binding of a
-cell with the others' carets, and the provider that keeps the notebook in its
-room. It is built on the [notebook model](notebook.md) and the
-[rooms](https://github.com/datalayer/loro-sync/blob/main/docs/ROOMS.md) of
-`@datalayer/loro-sync`.
+A JupyterLab notebook on a Loro document: a shared model JupyterLab's
+`NotebookModel` and `CellModel` run on unchanged, and the CodeMirror binding
+of a cell with the others' carets. It is built on the
+[notebook model](notebook.md).
+
+Nothing here joins a room or opens a connection. A `LoroNotebook` follows
+the Loro document it holds (`notebook.doc`) and shows the presence it is
+given (`notebook.setPresence(presence)`). Keeping that document in a room,
+and giving the notebook the room's presence, is the work of
+`LoroNotebookProvider` of
+[`@datalayer/loro-sync/jupyter`](https://github.com/datalayer/loro-sync/blob/main/docs/JUPYTER.md).
 
 It needs `@jupyter/ydoc` (for its interfaces only: no Yjs document is
 created), `@jupyterlab/nbformat`, `@lumino/signaling`, `@lumino/coreutils`,
@@ -19,11 +24,8 @@ dependencies: a JupyterLab application already has them.
 
 ```ts
 import { NotebookModel } from '@jupyterlab/notebook';
-import {
-  LoroNotebook,
-  LoroNotebookProvider,
-  jupyterServerRoom,
-} from '@datalayer/nbmodel/jupyter';
+import { LoroNotebook } from '@datalayer/nbmodel/jupyter';
+import { LoroNotebookProvider, jupyterServerRoom } from '@datalayer/loro-sync/jupyter';
 
 const sharedModel = new LoroNotebook();
 const provider = new LoroNotebookProvider({
@@ -53,8 +55,8 @@ Implements `ISharedNotebook` of `@jupyter/ydoc`. Its cells are `LoroCodeCell`,
 | `changed`, `metadataChanged`, `disposed` | The same change shapes as `YNotebook`: `cellsChange`, `metadataChange`, `nbformatChanged`, `stateChange`. |
 | `transact(fn, undoable = true, origin?)` | One commit: one update sent, one change told. |
 | `undo()`, `redo()`, `canUndo()`, `canRedo()`, `clearUndoHistory()`, `undoManager` | Local changes only: what others and the server write is never undone. |
-| `awareness` | A Yjs-awareness-shaped view of the room's presence, for JupyterLab code that reads `awareness.getStates()`. |
-| `presence`, `cellPresence`, `setPresence(presence)` | The room's presence; `cellPresence.collaboratorsIn(cellId)` and `subscribe(cellId, fn)` tell one cell's collaborators. The provider sets it. |
+| `awareness` | A Yjs-awareness-shaped view of the presence it was given, for JupyterLab code that reads `awareness.getStates()`. |
+| `presence`, `cellPresence`, `setPresence(presence)` | The presence it was given (a room's); `cellPresence.collaboratorsIn(cellId)` and `subscribe(cellId, fn)` tell one cell's collaborators. The provider of `@datalayer/loro-sync/jupyter` sets it. |
 | `suspend()`, `resume()` | Stop following the document, then read it once: the provider does it around the first load. |
 
 A cell has what `YCodeCell`, `YMarkdownCell` and `YRawCell` have: `getSource`,
@@ -129,36 +131,29 @@ registers it directly. The Yjs cursors extension (`remote-user-cursors` of
 `@jupyter/collaboration-extension`) reads `ysource` and must not run on a Loro
 cell.
 
-## `LoroNotebookProvider`
+## Presence
 
-| Member | |
-| --- | --- |
-| `new LoroNotebookProvider({notebook, room, user, connect?, join?})` | `room`: a `NotebookRoomAddress` (`{url, id, token?, readOnly?}`: the room is at `<url>/notebook/<id>`) or a resolver that returns one. `join`: the room's options (flush, presence throttle, reconnection delays). |
-| `ready: Promise<void>` | Resolves when the notebook holds what the room holds; rejects when the room cannot be found or joined. |
-| `status`, `synced`, `readOnly`, `error`, `room` | `readOnly` is what the server's welcome says: `view` access. |
-| `on('status' \| 'synced' \| 'readOnly' \| 'error', fn): () => void` | |
-| `connect()`, `dispose()` | The room reconnects by itself. `dispose()` withdraws the presence and closes; the notebook keeps what it holds. |
+`setPresence(presence)` takes anything with the shape `NotebookPresence`
+(exported with `NotebookSelection`, `NotebookCollaborator` and
+`PresenceUser`): who the local peer is, its selection, the others' states,
+and a subscription. The presence of a `@datalayer/loro-sync` notebook room
+has that shape. This package only reads and writes it: what is published,
+to whom and how often is the room's.
 
-The first load is one snapshot, imported while the notebook is suspended and
-read once: the notebook tells one change for all its cells.
+## In a room
 
-Where the room is:
-
-| | |
-| --- | --- |
-| `jupyterServerRoom({baseUrl, path, token?, wsUrl?, fetch?})` | A Jupyter server with `jupyter-server-nbmodel` and its Loro backend: `PUT /api/loro/session/{path}` answers the room, at `/api/loro/ws/notebook/{roomId}`. |
-| `roomOfDoor(answer, {id, origin, token?})` | The room a door answered: `{endpoint, kind, token, access}`. `access: 'view'` makes it read-only. |
-| `doorRoom({doorUrl, id, fetchDoor})` | A resolver that asks a door when the provider connects, and again for a token at each reconnection. |
+`LoroNotebookProvider` and the resolvers of where a room is
+(`jupyterServerRoom`, `doorRoom`, `roomOfDoor`) are in
+[`@datalayer/loro-sync/jupyter`](https://github.com/datalayer/loro-sync/blob/main/docs/JUPYTER.md).
 
 ## Speed
 
-Measured by `__tests__/jupyter-notebook.test.ts` and
-`jupyter-provider.test.ts` on a 1,000-cell notebook (272 KiB snapshot):
+Measured by `__tests__/jupyter-notebook.test.ts` on a 1,000-cell notebook
+(272 KiB snapshot):
 
 | | |
 | --- | --- |
 | Open, from the snapshot | 24 ms (160 ms when the document is followed change by change, hence `suspend()`) |
-| Open through the provider and a local relay | 26 ms, 3 frames sent, 4 received: nothing per cell |
 | A keystroke, with its import by a peer | 0.2 ms, 95 bytes, one frame |
 | Insert, move, delete a cell | 5 ms, 3 ms, 2 ms |
 

@@ -48,7 +48,7 @@ import {
   UndoManager,
 } from 'loro-crdt';
 import { NOTEBOOK_STATE, NOTEBOOK_TREE } from '../notebook';
-import type { Presence, NotebookSelection } from '@datalayer/loro-sync';
+import type { NotebookPresence } from './presence';
 import { type NewCell, NotebookCell, NotebookModel } from '../notebook';
 import { LoroAwareness } from './awareness';
 import { CellPresence } from './cellPresence';
@@ -916,12 +916,12 @@ export class LoroNotebook implements ISharedNotebook {
   /* Presence */
 
   /** Who is in the room, or null before a provider joined one. */
-  get presence(): Presence<NotebookSelection> | null {
+  get presence(): NotebookPresence | null {
     return this.cellPresence.presence;
   }
 
   /** Give the notebook the presence of its room; null when the room is left. */
-  setPresence(presence: Presence<NotebookSelection> | null): void {
+  setPresence(presence: NotebookPresence | null): void {
     this.cellPresence.setPresence(presence);
     this.loroAwareness.setPresence(presence);
   }

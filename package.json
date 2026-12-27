@@ -1,7 +1,7 @@
 {
   "name": "@datalayer/nbmodel",
-  "version": "1.0.0",
-  "description": "The Jupyter notebook model on Loro: nbformat to and from a Loro document, for real-time collaboration.",
+  "version": "2.0.0",
+  "description": "The Jupyter notebook mapping on Loro: nbformat to and from a Loro document. The mapping layer of @datalayer/loro-sync, with no sync of its own.",
   "keywords": [
     "jupyter",
     "notebook",
@@ -55,7 +55,6 @@
   "peerDependencies": {
     "@codemirror/state": "^6.5.0",
     "@codemirror/view": "^6.36.0",
-    "@datalayer/loro-sync": "^1.1.2",
     "@jupyter/ydoc": "^4.2.0",
     "@jupyterlab/nbformat": "^4.6.0",
     "@lumino/coreutils": "^2.2.0",
@@ -85,7 +84,6 @@
   "devDependencies": {
     "@codemirror/state": "^6.5.0",
     "@codemirror/view": "^6.36.0",
-    "@datalayer/loro-sync": "^1.1.2",
     "@jupyter/ydoc": "^4.2.0",
     "@jupyterlab/nbformat": "^4.6.0",
     "@lumino/coreutils": "^2.2.0",

@@ -5,12 +5,13 @@ sidebar_position: 2
 
 # Schema
 
-What a notebook keeps in the Loro document of its room. The names are the
-same in TypeScript and in Python: a room written by one side is read by the
+What a notebook keeps in its Loro document. The names are the same in
+TypeScript and in Python: a document written by one side is read by the
 other.
 
-Like every room of `loro-sync`, a notebook's has a root `LoroMap` `meta` =
-`{kind: "notebook", schema: 1}`, written by the server.
+In a room of `loro-sync`, the document also has a root `LoroMap` `meta` =
+`{kind: "notebook", schema: 1}`, written by the room server. It is the
+room's, not this schema's: the model neither reads nor writes it.
 
 Root `LoroTree` `notebook` with one root node, and root `LoroMap` `state`
 (for example `document_id`: what is about the room, not the notebook file).

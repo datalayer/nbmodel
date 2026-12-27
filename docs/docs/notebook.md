@@ -5,17 +5,18 @@ sidebar_position: 4
 
 # The notebook model: `@datalayer/nbmodel`
 
-A notebook model over the `notebook` tree of a room (see
-[Schema](schema.md)). It imports neither React nor Lexical: a
-JupyterLab shared model and a React notebook bind to it.
+A notebook model over the `notebook` tree of a Loro document (see
+[Schema](schema.md)). It imports neither React nor Lexical, and nothing
+that syncs: a JupyterLab shared model and a React notebook bind to it, and
+the document is whatever the host gives it. In a room of
+`@datalayer/loro-sync`, it is the room's (`room.doc`).
 
 ```ts
-import { joinRoom } from '@datalayer/loro-sync';
+import { LoroDoc } from 'loro-crdt';
 import { NotebookModel } from '@datalayer/nbmodel';
 
-const room = joinRoom({ url, kind: 'notebook', id, token, user });
-await room.whenSynced();
-const notebook = new NotebookModel(room.doc);
+const notebook = NotebookModel.fromJSON(new LoroDoc(), nbformatJSON);
+// In a room of @datalayer/loro-sync: new NotebookModel(room.doc)
 
 const cell = notebook.insertCell({ cell_type: 'code', source: 'print(1)' });
 cell.spliceSource(6, 1, '2');                 // one editor change, one small update
@@ -98,6 +99,10 @@ binding applies `source` deltas of `remote` origin to its editor and ignores
 the `local` ones it produced itself.
 
 ## Presence
+
+This package publishes no presence. A cell gives positions that a room's
+presence can carry (`cursorAt`, `offsetOf`); with a room of
+`@datalayer/loro-sync`:
 
 ```ts
 room.presence.setLocal({

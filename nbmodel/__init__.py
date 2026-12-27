@@ -1,12 +1,13 @@
 # Copyright (c) 2025-2026 Datalayer, Inc.
 # Distributed under the terms of the Modified BSD License.
 
-"""nbmodel: the Jupyter notebook model on Loro.
+"""nbmodel: the Jupyter notebook mapping on Loro.
+
+The mapping layer only: no rooms, no sockets, no sync of its own. `loro_sync`
+uses it for its `notebook` kind (its room handler, its MCP tools).
 
 - `NotebookModel`: read and edit a notebook held in a Loro document, to and
   from nbformat (`as_dict`, `from_dict`).
-- `NotebookHandler`: what a `loro_sync` room server needs for the `notebook`
-  kind: it seeds a new room and converts it to and from nbformat.
 - The schema: `NOTEBOOK_TREE`, `STATE_MAP` and the names in
   `nbmodel.notebook`'s docstring.
 """
@@ -23,7 +24,6 @@ from .notebook import (
     Cell,
     CellRef,
     NotebookChange,
-    NotebookHandler,
     NotebookModel,
     Output,
     empty_notebook,
@@ -42,7 +42,6 @@ __all__ = [
     "Cell",
     "CellRef",
     "NotebookChange",
-    "NotebookHandler",
     "NotebookModel",
     "Output",
     "__version__",

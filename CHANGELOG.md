@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.0.0
+
+NbModel is the notebook mapping layer, and only that: nbformat to and from a
+Loro document, with no sync of its own. loro-sync now depends on NbModel,
+not the other way round. Breaking.
+
+- No dependency on `loro-sync` (Python) nor on `@datalayer/loro-sync`
+  (npm): the packages need `loro` and `loro-crdt` only.
+- Moved to loro-sync 2.0.0, with everything that knows about rooms:
+  `NotebookHandler` (now `loro_sync.kinds.notebook.NotebookHandler`), and
+  from `@datalayer/nbmodel/jupyter` `LoroNotebookProvider`,
+  `jupyterServerRoom`, `doorRoom`, `roomOfDoor` and their types (now in
+  `@datalayer/loro-sync/jupyter`).
+- `LoroNotebook.setPresence` takes a `NotebookPresence`: the shape of the
+  presence it reads and writes, declared here. The presence of a loro-sync
+  notebook room has it. New type exports from `@datalayer/nbmodel/jupyter`:
+  `NotebookPresence`, `NotebookPresenceState`, `NotebookSelection`,
+  `NotebookCollaborator`, `NotebookPeer`, `PresenceEvent`, `PresenceUser`.
+- Unchanged: the schema, `NotebookModel` in Python and TypeScript,
+  `LoroNotebook`, its cells and the CodeMirror binding.
+
 ## 1.0.0
 
 The notebook model on Loro, declared stable: the schema, the Python and

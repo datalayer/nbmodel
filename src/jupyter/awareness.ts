@@ -13,7 +13,7 @@
  * caret is published by the editor binding as Loro cursors, not from here.
  */
 
-import type { NotebookSelection, Presence, PresenceEvent, PresenceUser } from '@datalayer/loro-sync';
+import type { NotebookPresence, PresenceEvent, PresenceUser } from './presence';
 
 /** A user as JupyterLab describes one (`User.IIdentity`). */
 export type JupyterUser = {
@@ -71,7 +71,7 @@ export class LoroAwareness {
   /** What the code written for Yjs reads the client id from. */
   readonly doc: { clientID: number };
   private readonly peerId: string;
-  private presence: Presence<NotebookSelection> | null = null;
+  private presence: NotebookPresence | null = null;
   private unsubscribe: (() => void) | null = null;
   private local: AwarenessState | null = {};
   private clients = new Map<string, number>();
@@ -85,7 +85,7 @@ export class LoroAwareness {
   }
 
   /** @internal Follow the presence of a room; null to follow none. */
-  setPresence(presence: Presence<NotebookSelection> | null): void {
+  setPresence(presence: NotebookPresence | null): void {
     if (presence === this.presence) {
       return;
     }

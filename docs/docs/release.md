@@ -54,6 +54,6 @@ environment exactly; renaming any of them means registering again.
 
 ## What a release needs
 
-`loro-sync` and `@datalayer/loro-sync` at the version `pyproject.toml` and
-`package.json` ask for must be on PyPI and npm first: the tests install them
-from the registries.
+Nothing of ours: the packages depend on `loro` and `loro-crdt` only. It is
+`loro-sync` that depends on this package, so a version of NbModel that
+loro-sync asks for is published before that loro-sync is.

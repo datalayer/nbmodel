@@ -4,26 +4,34 @@
 
 # 🪐 🪩 NbModel
 
-> The Jupyter notebook model on Loro, for real-time collaboration.
+> The Jupyter notebook mapping on Loro: nbformat to and from a Loro document. The mapping layer of loro-sync, with no sync of its own.
 
 NbModel maps a [Jupyter notebook](https://github.com/jupyter/nbformat) to a
-[Loro](https://loro.dev) document and back, so that several people, kernels
-and agents can edit one notebook at the same time and their changes merge.
-It is one schema with a Python and a TypeScript implementation that read
-each other's documents.
+[Loro](https://loro.dev) document and back. It is one schema with a Python
+and a TypeScript implementation that read each other's documents.
+
+NbModel is the notebook mapping layer, and only that. It has no sync of its
+own: no room, no server, no WebSocket, no token. It reads and edits the Loro
+document it is given. [loro-sync](https://github.com/datalayer/loro-sync) uses it for its `notebook` kind and
+does the sync: with the two together, several people, kernels and agents
+edit one notebook at the same time and their changes merge.
 
 | Package | What it holds |
 | --- | --- |
-| `nbmodel` (PyPI) | `NotebookModel`, and `NotebookHandler`: what a room server needs to serve notebooks |
+| `nbmodel` (PyPI) | `NotebookModel`: a notebook in a Loro document, to and from nbformat |
 | `@datalayer/nbmodel` (npm) | `NotebookModel`, with no dependency on React, JupyterLab or CodeMirror |
-| `@datalayer/nbmodel/jupyter` (npm) | `LoroNotebook`, a JupyterLab shared notebook (`ISharedNotebook`); its CodeMirror binding with the others' carets; `LoroNotebookProvider`, which keeps a notebook in its room |
+| `@datalayer/nbmodel/jupyter` (npm) | `LoroNotebook`, a JupyterLab shared notebook (`ISharedNotebook`) on a Loro document, and its CodeMirror binding with the others' carets |
 
 ## How it fits with the other packages
 
-- [loro-sync](https://github.com/datalayer/loro-sync) is the transport:
-  rooms of Loro documents, their protocol, a server and clients, in Python
-  and TypeScript. NbModel depends on it and adds what is specific to
-  notebooks.
+- [loro-sync](https://github.com/datalayer/loro-sync) is the sync: rooms of Loro documents, their protocol,
+  a server and clients, in Python and TypeScript. It depends on NbModel for
+  what is specific to notebooks, and holds everything that knows about
+  rooms: the room handler of the notebook kind
+  (`loro_sync.kinds.notebook.NotebookHandler`), the provider that keeps a
+  `LoroNotebook` in its room (`LoroNotebookProvider` of
+  `@datalayer/loro-sync/jupyter`) and the MCP tools on notebooks. NbModel
+  does not depend on loro-sync.
 - [jupyter-server-nbmodel](https://github.com/datalayer/jupyter-server-nbmodel)
   is a Jupyter Server extension that serves each notebook as a room, saves
   it to its `.ipynb`, and runs cells on the server, writing the outputs into
@@ -38,14 +46,14 @@ each other's documents.
 pip install nbmodel
 ```
 
-This installs `loro` and `loro-sync` with it.
+This installs `loro` with it.
 
 ```bash
-npm install @datalayer/nbmodel @datalayer/loro-sync loro-crdt
+npm install @datalayer/nbmodel loro-crdt
 ```
 
-`@datalayer/loro-sync` and `loro-crdt` are peer dependencies: an application
-has one copy of each, shared between its rooms and its notebooks.
+`loro-crdt` is a peer dependency: an application has one copy of it, shared
+between its rooms and its notebooks.
 `@datalayer/nbmodel/jupyter` also needs `@jupyter/ydoc` (for its interfaces
 only: no Yjs document is created), `@jupyterlab/nbformat`,
 `@lumino/coreutils`, `@lumino/signaling`, `@codemirror/state` and
@@ -54,50 +62,36 @@ application already has.
 
 ## Python
 
-A room server that serves notebooks, and a client that edits one:
-
 ```python
-import asyncio
+from nbmodel import NotebookModel
 
-from loro_sync import RoomClient
-from loro_sync.protocol import KIND_NOTEBOOK
-from loro_sync.rooms import MemoryStore, RoomServer, serve_websockets
-from nbmodel import NotebookHandler, NotebookModel
-
-
-async def main():
-    # A room server that knows the notebook kind.
-    server = RoomServer(MemoryStore(), handlers={KIND_NOTEBOOK: NotebookHandler()})
-    listener = await serve_websockets(server, "localhost", 3002)
-
-    # A client of one notebook room.
-    async with RoomClient("ws://localhost:3002", "notebook", "analysis") as client:
-        notebook = NotebookModel(client.doc)
-        cell = notebook.add_code_cell("print('hello')")      # committed, so sent
-        notebook.append_output(cell, {"output_type": "stream", "name": "stdout", "text": "hello\n"})
-        notebook.set_execution_count(cell, 1)
-        print(notebook.as_dict())                            # nbformat
-
-    listener.close()
-    await listener.wait_closed()
-
-
-asyncio.run(main())
+notebook = NotebookModel()                                # on a new LoroDoc
+notebook.from_dict(nbformat_dict)                         # nbformat in
+cell = notebook.add_code_cell("print('hello')")           # one commit
+notebook.append_output(cell, {"output_type": "stream", "name": "stdout", "text": "hello\n"})
+notebook.set_execution_count(cell, 1)
+notebook.as_dict()                                        # nbformat out
 ```
 
-`NotebookModel` also works on any `LoroDoc`, with no room:
-`NotebookModel().from_dict(nbformat_dict)` writes a notebook into a new
-document and `as_dict()` reads it back.
+`NotebookModel(doc)` works on any `LoroDoc`. In a room of loro-sync, that
+document is the room's or a client's, and every commit is sent:
+
+```python
+from loro_sync import RoomClient
+from nbmodel import NotebookModel
+
+async with RoomClient("ws://localhost:3002", "notebook", "analysis") as client:
+    notebook = NotebookModel(client.doc)
+    notebook.add_code_cell("print('hello')")               # committed, so sent
+```
 
 ## TypeScript
 
 ```ts
-import { joinRoom } from '@datalayer/loro-sync';
+import { LoroDoc } from 'loro-crdt';
 import { NotebookModel } from '@datalayer/nbmodel';
 
-const room = joinRoom({ url, kind: 'notebook', id, token, user });
-await room.whenSynced();
-const notebook = new NotebookModel(room.doc);
+const notebook = NotebookModel.fromJSON(new LoroDoc(), nbformatJSON);
 
 const cell = notebook.insertCell({ cell_type: 'code', source: 'print(1)' });
 cell.spliceSource(6, 1, '2');                  // one editor change, one small update
@@ -107,12 +101,17 @@ notebook.subscribe(({ origin, changes }) => {
 notebook.toJSON();                             // nbformat
 ```
 
-In JupyterLab, a notebook on a Jupyter server that runs
-jupyter-server-nbmodel:
+In a room of `@datalayer/loro-sync`, the document is the room's:
+`new NotebookModel(room.doc)`.
+
+In JupyterLab, `LoroNotebook` is the shared model. It follows the Loro
+document it holds; the provider of `@datalayer/loro-sync/jupyter` keeps that
+document in a room:
 
 ```ts
 import { NotebookModel } from '@jupyterlab/notebook';
-import { LoroNotebook, LoroNotebookProvider, jupyterServerRoom } from '@datalayer/nbmodel/jupyter';
+import { LoroNotebook } from '@datalayer/nbmodel/jupyter';
+import { LoroNotebookProvider, jupyterServerRoom } from '@datalayer/loro-sync/jupyter';
 
 const sharedModel = new LoroNotebook();
 const provider = new LoroNotebookProvider({
@@ -130,7 +129,7 @@ The documentation is in [`docs/docs`](https://github.com/datalayer/nbmodel/tree/
 
 - [Schema](https://github.com/datalayer/nbmodel/blob/main/docs/docs/schema.md): what a notebook keeps in its Loro document,
   and how it maps to nbformat.
-- [Python](https://github.com/datalayer/nbmodel/blob/main/docs/docs/python.md): `NotebookModel` and `NotebookHandler`.
+- [Python](https://github.com/datalayer/nbmodel/blob/main/docs/docs/python.md): `NotebookModel`.
 - [Notebook model](https://github.com/datalayer/nbmodel/blob/main/docs/docs/notebook.md): `@datalayer/nbmodel`.
 - [JupyterLab binding](https://github.com/datalayer/nbmodel/blob/main/docs/docs/jupyter.md): `@datalayer/nbmodel/jupyter`.
 - [Release](https://github.com/datalayer/nbmodel/blob/main/docs/docs/release.md).
