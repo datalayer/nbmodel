@@ -1,100 +1,60 @@
 [build-system]
-requires = ["hatchling==1.21.1", "jupyterlab==4.1.0", "hatch-nodejs-version"]
+requires = ["hatchling", "hatch-nodejs-version"]
 build-backend = "hatchling.build"
 
 [project]
 name = "nbmodel"
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 classifiers = [
+    "Development Status :: 3 - Alpha",
     "Framework :: Jupyter",
-    "Framework :: Jupyter :: JupyterLab",
-    "Framework :: Jupyter :: JupyterLab :: 4",
-    "Framework :: Jupyter :: JupyterLab :: Extensions",
-    "Framework :: Jupyter :: JupyterLab :: Extensions :: Prebuilt",
     "Intended Audience :: Developers",
-    "Intended Audience :: System Administrators",
-    "Intended Audience :: Science/Research",
     "License :: OSI Approved :: BSD License",
-    "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
 ]
-
 dependencies = [
-    "jupyter_server>=2.10,<3",
-    "jupyter_ydoc==1.1.1",
-    "y_py==0.6.0",
-    "ypy_websocket==0.12.3",
-    "jupyter_collaboration==1.2.0",
+    "loro>=1.10",
+    "loro-sync>=1.1.0",
 ]
 dynamic = ["version", "description", "authors", "urls", "keywords"]
 
 [project.optional-dependencies]
 test = [
-    "coverage",
-    "pytest",
-    "pytest-asyncio",
-    "pytest-cov",
-    "pytest-jupyter",
-    "pytest-tornasync",
+    "pytest>=7.0",
 ]
 
-[project.scripts]
-nbmodel = "nbmodel.application:main"
-nbmodel-server = "nbmodel.serverapplication:main"
-
-[project.entry-points.jupyter_ydoc]
-exampledoc = "nbmodel.document:YExampleDoc"
-
+# The version is package.json's: one version for the Python and the npm
+# package.
 [tool.hatch.version]
 source = "nodejs"
-
-[tool.hatch.build]
-artifacts = [
-  "nbmodel/static",
-  "nbmodel/templates"
-]
-
-[tool.hatch.build.hooks.custom]
 
 [tool.hatch.metadata.hooks.nodejs]
 fields = ["description", "authors", "urls"]
 
-[tool.hatch.build.targets.sdist]
-artifacts = ["nbmodel/labextension"]
-exclude = [".github", "binder", ".yarn"]
-
-[tool.hatch.build.targets.wheel.shared-data]
-"nbmodel/labextension" = "share/jupyter/labextensions/@datalayer/nbmodel"
-"install.json" = "share/jupyter/labextensions/@datalayer/nbmodel/install.json"
-"jupyter-config/server-config" = "etc/jupyter/jupyter_server_config.d"
-"jupyter-config/nb-config" = "etc/jupyter/jupyter_notebook_config.d"
-
 [tool.hatch.build.hooks.version]
 path = "nbmodel/_version.py"
 
-[tool.hatch.build.hooks.jupyter-builder]
-dependencies = ["hatch-jupyter-builder>=0.5"]
-build-function = "hatch_jupyter_builder.npm_builder"
-ensured-targets = [
-    "nbmodel/labextension/static/style.js",
-    "nbmodel/labextension/package.json",
+[tool.hatch.build.targets.wheel]
+packages = ["nbmodel"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/nbmodel",
+    "/tests",
+    "/package.json",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
 ]
-skip-if-exists = ["nbmodel/labextension/static/style.js"]
 
-[tool.hatch.build.hooks.jupyter-builder.build-kwargs]
-build_cmd = "build:prod"
-npm = ["jlpm"]
-
-[tool.hatch.build.hooks.jupyter-builder.editable-build-kwargs]
-build_cmd = "install:extension"
-npm = ["jlpm"]
-source_dir = "src"
-build_dir = "nbmodel/labextension"
-
-[tool.jupyter-releaser.options]
-version_cmd = "hatch version"
+[tool.pytest.ini_options]
+minversion = "7.0"
+addopts = "-ra -q"
+testpaths = ["tests"]

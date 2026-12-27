@@ -1,14 +1,21 @@
 /** @type {import('@docusaurus/types').DocusaurusConfig} */
 module.exports = {
-  title: '🪐 🛞 NbModel documentation',
-  tagline: 'NbModel documentation',
-  url: 'https://datalayer.io',
+  title: '🪐 🪩 NbModel documentation',
+  tagline: 'The Jupyter notebook model on Loro',
+  url: 'https://nbmodel.datalayer.tech',
   baseUrl: '/',
   onBrokenLinks: 'throw',
-  onBrokenMarkdownLinks: 'warn',
+  // Plain .md pages are CommonMark, not MDX: they hold braces and angle
+  // brackets in tables and prose.
+  markdown: {
+    format: 'detect',
+    hooks: {
+      onBrokenMarkdownLinks: 'warn',
+    },
+  },
   favicon: 'img/favicon.ico',
   organizationName: 'datalayer', // Usually your GitHub org/user name.
-  projectName: 'datalayer', // Usually your repo name.
+  projectName: 'nbmodel', // Usually your repo name.
   themeConfig: {
     colorMode: {
       defaultMode: 'light',
@@ -46,10 +53,10 @@ module.exports = {
           'aria-label': 'GitHub',
         },
         {
-          href: 'https://datalayer.io',
+          href: 'https://datalayer.ai',
           position: 'right',
           className: 'header-datalayer-io-link',
-          'aria-label': 'Datalayer IO',
+          'aria-label': 'Datalayer',
         },
       ],
     },
@@ -61,7 +68,7 @@ module.exports = {
           items: [
             {
               label: 'NbModel',
-              to: '/docs',
+              to: '/',
             },
           ],
         },
@@ -74,7 +81,7 @@ module.exports = {
             },
             {
               label: 'Bluesky',
-              href: 'https://assets.datalayer.tech/logos-social-grey/bluesky.svg',
+              href: 'https://bsky.app/profile/datalayer.ai',
             },
             {
               label: 'LinkedIn',
@@ -86,24 +93,8 @@ module.exports = {
           title: 'More',
           items: [
             {
-              label: 'Datalayer IO',
-              href: 'https://datalayer.io',
-            },
-            {
-              label: 'Datalayer IO',
-              href: 'https://datalayer.io',
-            },
-            {
-              label: 'Datalayer Run',
-              href: 'https://datalayer.run',
-            },
-            {
-              label: 'Datalayer Tech',
-              href: 'https://datalayer.tech',
-            },
-            {
-              label: 'Clouder',
-              href: 'https://clouder.sh',
+              label: 'Datalayer',
+              href: 'https://datalayer.ai',
             },
             {
               label: 'Datalayer Blog',
@@ -120,10 +111,10 @@ module.exports = {
       '@docusaurus/preset-classic',
       {
         docs: {
+          // The documentation is the site: there is no separate home page.
+          routeBasePath: '/',
           sidebarPath: require.resolve('./sidebars.js'),
-          // Please change this to your repo.
-          editUrl:
-            'https://github.com/datalayer/nbmodel/edit/main/',
+          editUrl: 'https://github.com/datalayer/nbmodel/edit/main/docs/',
         },
         theme: {
           customCss: require.resolve('./src/css/custom.css'),

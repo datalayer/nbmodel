@@ -1,141 +1,28 @@
-.*
-yarn.lock
-*.bundle.*
-lib/
+# Node
 node_modules/
-.eslintcache
-.stylelintcache
-*.egg-info/
-.ipynb_checkpoints
+lib/
 *.tsbuildinfo
-nbmodel/labextension
+*.tgz
+coverage/
+package-lock.json
+yarn.lock
 
-# Version file is handled by hatchling
-nbmodel/_version.py
-
-nbmodel/static/*.js
-nbmodel/static/*.css
-
-coverage
-
-# Integration tests
-ui-tests/test-results/
-ui-tests/playwright-report/
-
-# Created by https://www.gitignore.io/api/python
-# Edit at https://www.gitignore.io/?templates=python
-
-### Python ###
-# Byte-compiled / optimized / DLL files
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
-
-# C extensions
-*.so
-
-# Distribution / packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-pip-wheel-metadata/
-share/python-wheels/
-.installed.cfg
-*.egg
-MANIFEST
-
-# PyInstaller
-#  Usually these files are written by a python script from a template
-#  before PyInstaller builds the exe, so as to inject date/other infos into it.
-*.manifest
-*.spec
-
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
-
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-.hypothesis/
+*.egg-info/
 .pytest_cache/
+build/
+dist/
+dist-npm/
+dist-py/
+.venv/
+venv/
 
-# Translations
-*.mo
-*.pot
+# Written by hatchling at build time, from package.json.
+nbmodel/_version.py
 
-# Scrapy stuff:
-.scrapy
-
-# Sphinx documentation
-docs/_build/
-
-# PyBuilder
-target/
-
-# pyenv
-.python-version
-
-# celery beat schedule file
-celerybeat-schedule
-
-# SageMath parsed files
-*.sage.py
-
-# Spyder project settings
-.spyderproject
-.spyproject
-
-# Rope project settings
-.ropeproject
-
-# Mr Developer
-.mr.developer.cfg
-.project
-.pydevproject
-
-# mkdocs documentation
-/site
-
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
-
-# Pyre type checker
-.pyre/
-
-# End of https://www.gitignore.io/api/python
-
-*creds.sh
-
-*ystore.db
-
-# Include
-!**/.*ignore
-!**/.*rc
-!**/.*rc.js
-!**/.*rc.json
-!**/.*rc.yml
-!**/.*config
-!*.*rc.json
-!**/.env
-!.github
-!.devcontainer
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store

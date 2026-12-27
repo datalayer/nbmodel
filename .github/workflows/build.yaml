@@ -1,0 +1,149 @@
+# Copyright (c) 2025-2026 Datalayer, Inc.
+# Distributed under the terms of the Modified BSD License.
+
+# The Python and the TypeScript tests, and the packages a release publishes,
+# built the way a release builds them.
+
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - '*'
+  # Called by the Release workflow: a tag publishes nothing until these pass,
+  # and what it publishes is what the package job built.
+  workflow_call:
+
+# The group is spelt out: in a called workflow github.workflow is the caller's
+# name, and the group would be the Release workflow's own, which is a deadlock.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.13']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # Editable: the version file hatchling writes from package.json lands in
+      # the tree, which is where pytest imports nbmodel from.
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test]"
+
+      - name: Test
+        run: python -m pytest tests
+
+  node:
+    name: TypeScript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      # tsc: the type check, and lib/.
+      - name: Build
+        run: npm run build:lib
+
+      - name: Test
+        run: npm run test:js
+
+  # Builds the packages a release publishes, from a clean tree: on a pull
+  # request this is the check that a release would build, on a tag it is the
+  # build (release.yaml).
+  package:
+    name: Packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Build and pack the npm package
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npm run build:lib
+          mkdir -p dist-npm
+          npm pack --pack-destination dist-npm
+
+      - name: Build the Python package
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip build twine
+          python -m build --sdist --wheel --outdir dist-py .
+
+      - name: Check the packages
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          tarball="dist-npm/datalayer-nbmodel-${version}.tgz"
+          wheel="dist-py/nbmodel-${version}-py3-none-any.whl"
+          sdist="dist-py/nbmodel-${version}.tar.gz"
+          test -f "$tarball"
+          test -f "$wheel"
+          test -f "$sdist"
+          twine check --strict dist-py/*
+
+          # Listed to files first: `grep -q` closing a pipe early would fail
+          # the listing under pipefail.
+          tar -tzf "$tarball" > "$RUNNER_TEMP/npm-files.txt"
+          python -m zipfile -l "$wheel" > "$RUNNER_TEMP/wheel-files.txt"
+          for file in lib/index.js lib/index.d.ts lib/jupyter/index.js lib/jupyter/index.d.ts; do
+            grep -qx "package/$file" "$RUNNER_TEMP/npm-files.txt"
+          done
+          for file in nbmodel/__init__.py nbmodel/notebook.py nbmodel/_version.py nbmodel/py.typed; do
+            grep -q "^$file " "$RUNNER_TEMP/wheel-files.txt"
+          done
+
+          # The wheel says the version package.json says.
+          python -m pip install "$wheel"
+          cd "$RUNNER_TEMP"
+          test "$(python -c 'import nbmodel; print(nbmodel.__version__)')" = "$version"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm
+          path: dist-npm/*.tgz
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python
+          path: dist-py/*
+          if-no-files-found: error

@@ -4,7 +4,7 @@
 
 # NbModel Docs
 
-> Source code for the [NbModel Documentation](https://datalayer.io), built with [Docusaurus](https://docusaurus.io).
+> Source code for the NbModel documentation, built with [Docusaurus](https://docusaurus.io). The pages are in [`docs/`](docs): [overview](docs/index.md), [schema](docs/schema.md), [Python](docs/python.md), [notebook model in TypeScript](docs/notebook.md), [JupyterLab binding](docs/jupyter.md), [release](docs/release.md).
 
 ```bash
 # Install the dependencies.
