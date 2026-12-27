@@ -55,7 +55,7 @@
   "peerDependencies": {
     "@codemirror/state": "^6.5.0",
     "@codemirror/view": "^6.36.0",
-    "@datalayer/loro-sync": "^1.1.1",
+    "@datalayer/loro-sync": "^1.1.2",
     "@jupyter/ydoc": "^4.2.0",
     "@jupyterlab/nbformat": "^4.6.0",
     "@lumino/coreutils": "^2.2.0",
@@ -85,7 +85,7 @@
   "devDependencies": {
     "@codemirror/state": "^6.5.0",
     "@codemirror/view": "^6.36.0",
-    "@datalayer/loro-sync": "^1.1.1",
+    "@datalayer/loro-sync": "^1.1.2",
     "@jupyter/ydoc": "^4.2.0",
     "@jupyterlab/nbformat": "^4.6.0",
     "@lumino/coreutils": "^2.2.0",

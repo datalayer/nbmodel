@@ -3,7 +3,7 @@
 ## 0.1.1
 
 The first published release (0.1.0 was tagged and not published). Requires
-loro-sync 1.1.1, where presence is safe to read once a room is closed.
+loro-sync 1.1.2, where presence is safe once a room is closed.
 
 ## 0.1.0
 

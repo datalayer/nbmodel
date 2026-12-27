@@ -21,7 +21,7 @@ classifiers = [
 ]
 dependencies = [
     "loro>=1.10",
-    "loro-sync>=1.1.1",
+    "loro-sync>=1.1.2",
 ]
 dynamic = ["version", "description", "authors", "urls", "keywords"]
 
