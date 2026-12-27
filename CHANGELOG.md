@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.1.1
+
+A deleted cell no longer comes back when another client inserts or moves a
+cell next to it at the same time. Python and TypeScript.
+
+- Two cells inserted at the same place at the same time hold the same
+  fractional index. Loro, asked to put a cell between them, re-indexes the
+  second one, which is a move; when another client deleted that cell
+  meanwhile, the move won and the cell was back on every replica.
+- The models no longer ask Loro for that: a cell inserted between cells of
+  one index goes beside them (the nearer end), a cell moved there goes past
+  them in the direction it moves. An insert or a move writes the place of
+  one cell, never of another. See "The order of the cells" in the schema.
+- The cost is the reading of the fractional index of the two neighbours
+  before an insert or a move.
+- `LoroNotebook.moveCells` moves through the model (`moveNode`).
+- Unchanged: the schema and what existing documents hold. A client that
+  runs an earlier version, or writes to the tree itself, can still re-index
+  a cell.
+
 ## 2.1.0
 
 Python `NotebookModel`: an edit no longer reads the whole notebook to find

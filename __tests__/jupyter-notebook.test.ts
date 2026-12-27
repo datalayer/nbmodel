@@ -230,6 +230,53 @@ describe('LoroNotebook as a JupyterLab shared notebook', () => {
     }
   });
 
+  it('a cell deleted by one client stays deleted when another moves or inserts cells next to it', async () => {
+    // Two clients, not connected: what each does is merged afterwards.
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const cells = ['first', 'second', 'last'].map((id) => ({ id, cell_type: 'code' as const, source: id, metadata: {} }));
+    const merge = async (...notebooks: LoroNotebook[]) => {
+      for (const source of notebooks) {
+        for (const target of notebooks) {
+          if (target !== source) {
+            target.doc.import(source.doc.export({ mode: 'update', from: target.doc.oplogVersion() }));
+          }
+        }
+      }
+      await tick();
+      expect(ids(notebooks[1])).toEqual(ids(notebooks[0]));
+      return ids(notebooks[0]);
+    };
+    for (const act of ['insert', 'move one', 'move two']) {
+      const seed = NotebookModel.fromJSON(new LoroDoc(), { ...NOTEBOOK, cells });
+      const [a, b] = [0, 1].map(() => {
+        const doc = new LoroDoc();
+        doc.import(seed.doc.export({ mode: 'snapshot' }));
+        return new LoroNotebook({ doc, undoMergeIntervalMs: 0 });
+      });
+      // Both insert a cell at the same place at the same time: the two hold the same fractional index.
+      a.insertCell(1, { id: 'from-a', cell_type: 'code', source: '' });
+      b.insertCell(1, { id: 'from-b', cell_type: 'code', source: '' });
+      const twins = (await merge(a, b)).slice(1, 3);
+      expect([...twins].sort()).toEqual(['from-a', 'from-b']);
+      // One deletes the second of them while the other aims between the two.
+      a.deleteCell(2);
+      if (act === 'insert') {
+        b.insertCell(2, { id: 'new', cell_type: 'code', source: '' });
+      } else if (act === 'move one') {
+        b.moveCell(0, 1);
+      } else {
+        b.moveCells(3, 2, 2);
+      }
+      const merged = await merge(a, b);
+      expect(merged, act).not.toContain(twins[1]);
+      expect(merged, act).toHaveLength(act === 'insert' ? 5 : 4);
+      if (act === 'move two') {
+        // The two cells moved together stay together, in their order.
+        expect(merged.indexOf('last') - merged.indexOf('second'), act).toBe(1);
+      }
+    }
+  });
+
   it('a move keeps the cell: what the server writes into it meanwhile is not lost', () => {
     const { server, a, b } = room();
     const before = a.cells[1];

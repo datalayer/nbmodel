@@ -42,8 +42,8 @@ that takes a cell accepts its position or its id.
 | --- | --- |
 | `NotebookModel(doc=None, *, origin="loro-sync")` | On a new `LoroDoc`, or on the one given. `origin` is given to the model's commits. |
 | `cells()`, `get_cell(ref)`, `cell_ids()`, `cell_id(index)`, `index_of(cell_id)`, `get_cell_type(ref)` | |
-| `insert_cell(index, source, cell_type)`, `add_cell`, `add_code_cell`, `add_markdown_cell` | Return the new cell's id. |
-| `delete_cell(ref)`, `move_cell(ref, to_index)` | A move writes the cell's place, not its content. |
+| `insert_cell(index, source, cell_type)`, `add_cell`, `add_code_cell`, `add_markdown_cell` | Return the new cell's id. Between two cells inserted at the same place at the same time, the cell goes beside them: see [the order of the cells](./schema.md#the-order-of-the-cells). |
+| `delete_cell(ref)`, `move_cell(ref, to_index)` | A move writes the cell's place, not its content, and the place of no other cell. |
 | `get_cell_source`, `cell_source_length`, `set_cell_source`, `insert_cell_source`, `delete_cell_source` | `set_cell_source` writes only what differs, so a concurrent edit elsewhere in the cell survives. `cell_source_length` does not read the text. |
 | `metadata`, `set_metadata`, `delete_metadata`, `get_cell_metadata`, `set_cell_metadata`, `delete_cell_metadata` | |
 | `nbformat`, `nbformat_minor` | |

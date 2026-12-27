@@ -36,8 +36,8 @@ notebook.subscribe(({ origin, changes }) => {
 | `NotebookModel.fromJSON(doc, nbformat)` | Write a notebook into a document. |
 | `cells: NotebookCell[]` | In order. The same array until cells are inserted, deleted or moved. |
 | `length`, `cellIds`, `getCell(id)`, `cellAt(index)`, `indexOf(id)` | |
-| `insertCell(cell, index?)` | `cell`: `{cell_type, id?, source?, metadata?, execution_count?, outputs?, attachments?}`. At the end when `index` is omitted. |
-| `deleteCell(id)`, `moveCell(id, toIndex)` | A move writes the cell's place, not its content. |
+| `insertCell(cell, index?)` | `cell`: `{cell_type, id?, source?, metadata?, execution_count?, outputs?, attachments?}`. At the end when `index` is omitted. Between two cells inserted at the same place at the same time, the cell goes beside them: see [the order of the cells](./schema.md#the-order-of-the-cells). |
+| `deleteCell(id)`, `moveCell(id, toIndex)` | A move writes the cell's place, not its content, and the place of no other cell. |
 | `metadata`, `setMetadata(key, value)`, `deleteMetadata(key)` | |
 | `nbformat`, `nbformatMinor` | |
 | `getState(key)`, `setState(key, value)` | The root `state` map. |

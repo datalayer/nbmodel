@@ -13,6 +13,14 @@
  * LoroList of LoroMap, a stream output's `text` being a LoroText). The root
  * map `state` holds what is not nbformat, such as `document_id`.
  *
+ * The place of a cell among the others is a fractional index, which Loro
+ * writes with the node. Two cells inserted at the same place at the same
+ * time hold the same index. Loro, asked to put a cell between two such
+ * cells, gives the second one a new index: a move of a cell nobody touched,
+ * which brings it back when another client deleted it meanwhile. The model
+ * never asks for that: a cell aimed between cells of one index goes to the
+ * nearest place beside them (see `placeAmong`).
+ *
  * This is what an editor binds to: a JupyterLab shared model, a React
  * notebook. It imports neither React nor Lexical.
  */
@@ -126,6 +134,70 @@ function joinSource(source: string | string[] | undefined): string {
   return Array.isArray(source) ? source.join('') : source;
 }
 
+/**
+ * The place to put a cell that is aimed at `at` among `count` others, such
+ * that Loro writes the place of that cell only. `place(index)` is the
+ * fractional index of the other cell at `index`, undefined when it is not
+ * known; the answer is then undefined too.
+ *
+ * It is `at`, unless the cells on both sides hold the same fractional index
+ * (they were inserted there at the same time). Nothing fits between two
+ * equal indexes: Loro would re-index the second one, and the equal ones
+ * after it, each with a move. A move brings back a cell that another client
+ * deletes at the same time. So the cell goes beside the cells of that index
+ * instead: after the last of them when `toward` is positive, before the
+ * first when negative, at the nearer end (the last, when both are as near)
+ * when zero.
+ */
+function placeAmong(
+  count: number,
+  place: (index: number) => string | undefined,
+  at: number,
+  toward: number,
+): number | undefined {
+  if (at <= 0 || at >= count) {
+    return at;
+  }
+  const same = place(at - 1);
+  const next = place(at);
+  if (same === undefined || next === undefined) {
+    return undefined;
+  }
+  if (next !== same) {
+    return at;
+  }
+  let low = at - 1;
+  let high = at;
+  for (;;) {
+    if (toward >= 0) {
+      high++;
+      if (high === count) {
+        return high;
+      }
+      const found = place(high);
+      if (found === undefined) {
+        return undefined;
+      }
+      if (found !== same) {
+        return high;
+      }
+    }
+    if (toward <= 0) {
+      low--;
+      if (low < 0) {
+        return 0;
+      }
+      const found = place(low);
+      if (found === undefined) {
+        return undefined;
+      }
+      if (found !== same) {
+        return low + 1;
+      }
+    }
+  }
+}
+
 function compareTreeIds(a: TreeID, b: TreeID): number {
   const [counterA, peerA] = a.split('@');
   const [counterB, peerB] = b.split('@');
@@ -157,6 +229,15 @@ export class NotebookCell {
 
   get isDeleted(): boolean {
     return this.node.isDeleted();
+  }
+
+  /**
+   * @internal
+   * The cell's fractional index, when the document has the cell at `index`
+   * among the cells; undefined when it has it elsewhere or no longer.
+   */
+  placeAt(index: number): string | undefined {
+    return this.node.index() === index ? this.node.fractionalIndex() : undefined;
   }
 
   /** The source as a LoroText, for a binding that applies its own deltas. Commit through `model.transact`. */
@@ -512,11 +593,15 @@ export class NotebookModel {
     return this.cells.findIndex((cell) => cell.id === id);
   }
 
-  /** Insert a cell at `index` (at the end when omitted) and return it. */
+  /**
+   * Insert a cell at `index` (at the end when omitted) and return it.
+   * Between two cells that were inserted at the same place at the same time
+   * the cell goes beside them (see `placeAmong`).
+   */
   insertCell(cell: NewCell, index?: number): NotebookCell {
     return this.transact(() => {
       const root = this.root();
-      const at = index === undefined ? this.length : Math.max(0, Math.min(index, this.length));
+      const at = index === undefined ? this.length : this.gap(Math.max(0, Math.min(index, this.length)));
       const node = this.writeCell(root, at, cell);
       this.invalidateCells();
       return this.cellOf(node);
@@ -531,16 +616,32 @@ export class NotebookModel {
     });
   }
 
-  /** Move a cell so it ends up at `toIndex`. Only its place is written, not its content. */
+  /**
+   * Move a cell so it ends up at `toIndex`. Only its place is written, not
+   * its content. Between two cells that were inserted at the same place at
+   * the same time the cell goes past them, in the direction it moves (see
+   * `placeAmong`).
+   */
   moveCell(id: string, toIndex: number): void {
-    const cell = this.requireCell(id);
-    const from = this.indexOf(id);
+    this.moveNode(this.requireCell(id).treeId, toIndex);
+  }
+
+  /**
+   * @internal
+   * `moveCell` for the cell of a tree node: what a binding that holds the
+   * nodes, not the ids, moves its cells with.
+   */
+  moveNode(treeId: TreeID, toIndex: number): void {
+    const from = this.tree.getNodeByID(treeId)?.index();
+    if (from === undefined) {
+      throw new Error(`nbmodel: no cell of the node "${treeId}" in the notebook`);
+    }
     const to = Math.max(0, Math.min(toIndex, this.length - 1));
     if (from === to) {
       return;
     }
     this.transact(() => {
-      this.tree.move(cell.treeId, this.root().id, to);
+      this.tree.move(treeId, this.root().id, this.gap(to, from));
       this.invalidateCells();
     });
   }
@@ -659,6 +760,34 @@ export class NotebookModel {
   private invalidateCells(): void {
     this.cellsCache = null;
     this.byId = null;
+  }
+
+  /**
+   * The place to put a cell aimed at `at` among the other cells (see
+   * `placeAmong`). `from` is where the cell is when it is one of the
+   * notebook's, being moved: it is not one of the others.
+   *
+   * The neighbours are those the model knows, each one checked against the
+   * document (it is at that place there): reading two cells, not listing
+   * them all. When one is not where the model had it, the cells are read
+   * again.
+   */
+  private gap(at: number, from = -1): number {
+    const toward = from < 0 ? 0 : from < at ? 1 : -1;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const cells = this.cells;
+      const count = from < 0 ? cells.length : cells.length - 1;
+      const place = (index: number): string | undefined => {
+        const position = from >= 0 && index >= from ? index + 1 : index;
+        return cells[position].placeAt(position);
+      };
+      const found = placeAmong(count, place, at, toward);
+      if (found !== undefined) {
+        return found;
+      }
+      this.invalidateCells();
+    }
+    return at;
   }
 
   private onStateEvents(batch: LoroEventBatch): void {

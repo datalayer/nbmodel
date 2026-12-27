@@ -1182,14 +1182,15 @@ export class LoroNotebook implements ISharedNotebook {
     if (moving.length === 0 || fromIndex === toIndex) {
       return;
     }
-    const rootId = this.requireRoot();
+    this.requireRoot();
+    // Through the model, which never has Loro re-index another cell to make room.
     this.transact(() => {
       if (fromIndex > toIndex) {
-        moving.forEach((cell, offset) => this._tree.move(cell.treeId, rootId, toIndex + offset));
+        moving.forEach((cell, offset) => this.model.moveNode(cell.treeId, toIndex + offset));
       } else {
         const start = toIndex - moving.length + 1;
         for (let offset = moving.length - 1; offset >= 0; offset--) {
-          this._tree.move(moving[offset].treeId, rootId, start + offset);
+          this.model.moveNode(moving[offset].treeId, start + offset);
         }
       }
     });

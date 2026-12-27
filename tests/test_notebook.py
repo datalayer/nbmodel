@@ -522,3 +522,202 @@ def test_the_model_is_read_from_an_observer_in_the_middle_of_an_import(model, ba
     subscription.unsubscribe()
     assert seen[-1] == (["c", "b", first], 3, "a")
     _assert_index_is_the_document(model)
+
+
+# -- cells inserted at the same place at the same time
+
+
+def _replicas(model, count):
+    """`count` models on replicas of the notebook of `model`, itself the first."""
+    others = [NotebookModel() for _ in range(count - 1)]
+    for other in others:
+        other.doc.import_(model.doc.export(ExportMode.Snapshot()))
+    return [model, *others]
+
+
+def _sync(*models):
+    """Every replica gets what the others hold and it does not."""
+    for source in models:
+        for target in models:
+            if target is not source:
+                target.doc.import_(source.doc.export(ExportMode.Updates(target.doc.oplog_vv)))
+    ids = models[0].cell_ids()
+    for other in models[1:]:
+        assert other.cell_ids() == ids
+        assert other.as_dict() == models[0].as_dict()
+    return ids
+
+
+def _places(model):
+    """The fractional index of every cell, by cell id."""
+    root = model.tree.roots[0]
+    return {
+        model.tree.get_meta(node).get("id").value: model.tree.fractional_index(node)
+        for node in model.tree.children(root)
+    }
+
+
+def _twins(model, count=2, at=1):
+    """Replicas of a notebook `first, last`, each of which inserted a cell at
+    `at` at the same time: the cells hold the same fractional index. Returns
+    the replicas and the ids of those cells, in order."""
+    model.add_code_cell("first")
+    model.add_code_cell("last")
+    models = _replicas(model, count)
+    for number, replica in enumerate(models):
+        replica.insert_cell(at, f"twin {number}", cell_id=f"twin-{number}")
+    ids = _sync(*models)
+    twins = ids[at : at + count]
+    assert sorted(twins) == sorted(f"twin-{number}" for number in range(count))
+    places = _places(model)
+    assert len({places[twin] for twin in twins}) == 1
+    return models, twins
+
+
+def _three(model):
+    """Three replicas; two of them inserted a cell at the same place at the
+    same time. Returns the replicas and the ids of the two cells, in order."""
+    model.add_cell("first", cell_id="first")
+    model.add_cell("last", cell_id="last")
+    deleter, other, third = _replicas(model, 3)
+    other.insert_cell(1, "twin a", cell_id="twin-a")
+    third.insert_cell(1, "twin b", cell_id="twin-b")
+    ids = _sync(deleter, other, third)
+    twins = ids[1:3]
+    assert sorted(twins) == ["twin-a", "twin-b"]
+    places = _places(deleter)
+    assert places[twins[0]] == places[twins[1]]
+    return (deleter, other, third), twins
+
+
+@pytest.mark.parametrize("doomed", [0, 1])
+@pytest.mark.parametrize("inserter", [1, 2])
+def test_a_deleted_cell_stays_deleted_when_a_cell_is_inserted_next_to_it(model, doomed, inserter):
+    """Two cells inserted at the same place at the same time; then one client
+    deletes one of them while another inserts a cell between the two. Loro
+    alone re-indexes the second of the two to make room, which is a move, and
+    that move brings the cell back when it is the deleted one."""
+    replicas, twins = _three(model)
+    replicas[0].delete_cell(twins[doomed])
+    assert twins[doomed] not in replicas[0].cell_ids()
+    replicas[inserter].insert_cell(2, "between the two", cell_id="new")
+    ids = _sync(*replicas)
+    assert twins[doomed] not in ids
+    assert ids[0] == "first" and ids[-1] == "last" and len(ids) == 4
+    assert sorted(ids[1:3]) == sorted(["new", twins[1 - doomed]])
+
+
+@pytest.mark.parametrize("doomed", [0, 1])
+@pytest.mark.parametrize("moved", ["first", "last"])
+def test_a_deleted_cell_stays_deleted_when_a_cell_is_moved_next_to_it(model, doomed, moved):
+    replicas, twins = _three(model)
+    replicas[0].delete_cell(twins[doomed])
+    # Between the two: the place of the second of them, the moved cell left out.
+    replicas[1].move_cell(moved, 1 if moved == "first" else 2)
+    ids = _sync(*replicas)
+    assert twins[doomed] not in ids
+    assert sorted(ids) == sorted(["first", "last", twins[1 - doomed]])
+
+
+def test_an_insert_or_a_move_writes_the_place_of_one_cell_only(model):
+    """With cells of one fractional index in the notebook, whatever is
+    inserted or moved, no other cell gets a new index."""
+    import random
+
+    rng = random.Random(11)
+    models, _ = _twins(model, 5)
+    writer = models[0]
+    for step in range(120):
+        before = _places(writer)
+        count = len(writer)
+        kind = rng.choice(("insert", "move", "replace"))
+        if kind == "insert":
+            touched = writer.insert_cell(rng.randrange(count + 1), "", cell_id=f"n{step}")
+        elif kind == "move":
+            touched = writer.cell_ids()[rng.randrange(count)]
+            writer.move_cell(touched, rng.randrange(count))
+        else:
+            at = rng.randrange(count)
+            before.pop(writer.cell_id(at))
+            touched = f"r{step}"
+            writer[at] = new_cell("", cell_id=touched)
+        after = _places(writer)
+        after.pop(touched)
+        before.pop(touched, None)
+        assert after == before
+        _assert_index_is_the_document(writer)
+    assert _sync(*models) == writer.cell_ids()
+
+
+def test_a_cell_aimed_between_cells_of_one_index_goes_beside_them(model):
+    models, twins = _twins(model, 4)
+    writer = models[0]
+    first, last = writer.cell_ids()[0], writer.cell_ids()[-1]
+    assert writer.cell_ids() == [first, *twins, last]
+    # An insert goes to the nearer end; after the last when both are as near.
+    writer.insert_cell(2, "", cell_id="near-start")
+    assert writer.cell_ids() == [first, "near-start", *twins, last]
+    writer.insert_cell(5, "", cell_id="near-end")
+    assert writer.cell_ids() == [first, "near-start", *twins, "near-end", last]
+    writer.insert_cell(4, "", cell_id="middle")
+    assert writer.cell_ids() == [first, "near-start", *twins, "middle", "near-end", last]
+    # A replaced cell is deleted and inserted: the same rule.
+    writer[3] = new_cell("", cell_id="replaced")
+    rest = [twins[0], twins[2], twins[3]]
+    assert writer.cell_ids() == [first, "near-start", "replaced", *rest, "middle", "near-end", last]
+    # A move goes past them, in its direction: one step up or down always moves the cell.
+    writer.move_cell("middle", 5)
+    assert writer.cell_ids() == [first, "near-start", "replaced", "middle", *rest, "near-end", last]
+    writer.move_cell("middle", 4)
+    assert writer.cell_ids() == [first, "near-start", "replaced", *rest, "middle", "near-end", last]
+    writer.move_cell(0, 3)
+    assert writer.cell_ids() == ["near-start", "replaced", *rest, first, "middle", "near-end", last]
+    _assert_index_is_the_document(writer)
+    assert _sync(*models) == writer.cell_ids()
+    # A cell of them that moves gets an index of its own: the place beside it is then exact.
+    writer.move_cell(twins[2], 2)
+    assert writer.cell_ids()[:5] == ["near-start", "replaced", twins[2], twins[0], twins[3]]
+    writer.insert_cell(3, "", cell_id="exact")
+    assert writer.cell_ids()[:6] == ["near-start", "replaced", twins[2], "exact", twins[0], twins[3]]
+    _assert_index_is_the_document(writer)
+    assert _sync(*models) == writer.cell_ids()
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_many_replicas_insert_delete_and_move_at_the_same_places(model, seed):
+    """Rounds of edits made at the same time on many replicas, aimed at the
+    same places. After every round the replicas hold the same notebook: every
+    cell inserted and not deleted once, no deleted cell.
+
+    A cell is deleted by one replica and, in that round, moved by none: a
+    move of the deleted cell itself may bring it back, by design."""
+    import random
+
+    rng = random.Random(seed)
+    for number in range(6):
+        model.add_cell(f"cell {number}", cell_id=f"start-{number}")
+    models = _replicas(model, 12)
+    alive = set(model.cell_ids())
+    for round_number in range(25):
+        ids = models[0].cell_ids()
+        hot = rng.randrange(len(ids) + 1)
+        doomed = set(rng.sample(ids, max(0, min(len(ids) - 2, 3))))
+        movable = [cell for cell in ids if cell not in doomed]
+        deleters = iter(doomed)
+        for number, replica in enumerate(models):
+            kind = rng.choice(("insert", "insert", "insert", "delete", "move"))
+            if kind == "delete":
+                cell = next(deleters, None)
+                if cell is not None:
+                    replica.delete_cell(cell)
+                    alive.discard(cell)
+                    continue
+                kind = "insert"
+            if kind == "move":
+                replica.move_cell(rng.choice(movable), min(len(replica) - 1, max(0, hot + rng.randrange(-1, 2))))
+            else:
+                at = min(len(replica), max(0, hot + rng.randrange(-1, 2)))
+                alive.add(replica.insert_cell(at, "", cell_id=f"r{round_number}-{number}"))
+        ids = _sync(*models)
+        assert len(ids) == len(set(ids))
+        assert set(ids) == alive, (round_number, sorted(set(ids) - alive), sorted(alive - set(ids)))

@@ -19,6 +19,14 @@ are the cells, in order. A cell node's data holds:
 A root LoroMap `state` holds what is about the room, not the notebook file
 (for instance `document_id`).
 
+The place of a cell among the others is a fractional index, which Loro
+writes with the node. Two cells inserted at the same place at the same time
+hold the same index. Loro, asked to put a cell between two such cells, gives
+the second one a new index: a move of a cell nobody touched, which brings it
+back when another client deleted it meanwhile. The model never asks for
+that: a cell aimed between cells of one index goes to the nearest place
+beside them (see `NotebookModel._gap`).
+
 The canonical format is the nbformat dict.
 """
 
@@ -383,6 +391,37 @@ class NotebookModel(MutableSequence):
     def add_markdown_cell(self, source: str = "") -> str:
         return self.add_cell(source, "markdown")
 
+    def _gap(self, nodes: List[TreeID], at: int, toward: int = 0) -> int:
+        """The place to put a cell that is aimed at `at` among `nodes` (the
+        cell itself not among them), such that Loro writes the place of that
+        cell only.
+
+        It is `at`, unless the cells on both sides hold the same fractional
+        index (they were inserted there at the same time). Nothing fits
+        between two equal indexes: Loro would re-index the second one, and
+        the equal ones after it, each with a move. A move brings back a cell
+        that another client deletes at the same time. So the cell goes
+        beside the cells of that index instead: after the last of them when
+        `toward` is positive, before the first when negative, at the nearer
+        end (the last, when both are as near) when zero."""
+        count = len(nodes)
+        if at <= 0 or at >= count:
+            return at
+        position = self.tree.fractional_index
+        same = position(nodes[at - 1])
+        if position(nodes[at]) != same:
+            return at
+        low, high = at - 1, at
+        while True:
+            if toward >= 0:
+                high += 1
+                if high == count or position(nodes[high]) != same:
+                    return high
+            if toward <= 0:
+                low -= 1
+                if low < 0 or position(nodes[low]) != same:
+                    return low + 1
+
     def delete_cell(self, ref: CellRef) -> None:
         index = self._cells()
         self.tree.delete(self._find(index, ref))
@@ -394,20 +433,30 @@ class NotebookModel(MutableSequence):
         self._commit()
 
     def move_cell(self, ref: CellRef, to_index: int) -> None:
-        """Move a cell so that it ends at `to_index`."""
+        """Move a cell so that it ends at `to_index`.
+
+        Between two cells that were inserted at the same place at the same
+        time the cell goes past them, in the direction it moves (see
+        `_gap`)."""
         index = self._cells()
         nodes = index.nodes
         count = len(nodes)
         if not 0 <= to_index < count:
             raise IndexError(f"No cell position {to_index}; the notebook has {count}")
         node = self._find(index, ref)
-        self.tree.mov_to(node, to_index, index.root)
         if isinstance(ref, str):
-            self._index = None
+            at = nodes.index(node)
         else:
-            del nodes[ref]
+            at = ref if ref >= 0 else count + ref
+        if at != to_index:
+            # The index is read again, should the move fail with the cell out of the list.
+            self._index = None
+            del nodes[at]
+            to_index = self._gap(nodes, to_index, 1 if at < to_index else -1)
+            self.tree.mov_to(node, to_index, index.root)
             nodes.insert(to_index, node)
             index.ids = None
+            self._index = index
         self._commit()
 
     # -- MutableSequence
@@ -435,10 +484,12 @@ class NotebookModel(MutableSequence):
             raise IndexError(f"No cell at index {index}; the notebook has {len(nodes)}")
         at = index if index >= 0 else len(nodes) + index
         self.tree.delete(nodes[at])
-        node = self.tree.create_at(at, cells.root)
-        self._write_cell(node, cell)
-        nodes[at] = node
+        del nodes[at]
         cells.ids = None
+        at = self._gap(nodes, at)
+        node = self.tree.create_at(at, cells.root)
+        nodes.insert(at, node)
+        self._write_cell(node, cell)
         self._commit()
 
     def __delitem__(self, index: Any) -> None:
@@ -451,7 +502,10 @@ class NotebookModel(MutableSequence):
         self.delete_cell(index)
 
     def insert(self, index: int, cell: Cell) -> None:
-        """Insert an nbformat cell at a position (list semantics)."""
+        """Insert an nbformat cell at a position (list semantics).
+
+        Between two cells that were inserted at the same place at the same
+        time the cell goes beside them (see `_gap`)."""
         self._insert(index, cell)
 
     def _insert(self, index: Optional[int], cell: Cell) -> None:
@@ -465,6 +519,7 @@ class NotebookModel(MutableSequence):
             at = count
         else:
             at = max(0, count + index) if index < 0 else min(index, count)
+        at = self._gap(nodes, at)
         node = self.tree.create_at(at, cells.root)
         cell_id = self._write_cell(node, cell)
         nodes.insert(at, node)
