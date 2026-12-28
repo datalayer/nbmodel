@@ -20,7 +20,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-    "loro>=1.10",
+    "loro>=1.21.3,<2",
 ]
 dynamic = ["version", "description", "authors", "urls", "keywords"]
 
